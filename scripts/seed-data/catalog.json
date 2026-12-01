@@ -1,0 +1,1255 @@
+{
+  "settings": {
+    "storeName": "Vishnu Flora",
+    "tagline": "Fresh flowers, made with love",
+    "whatsapp": "919363742046",
+    "phone": "9363742046",
+    "email": "Vishnuflorachennai1999@gmail.com",
+    "address": "No. 18/1, Perumbakkam Road, Solinganallur, Chennai - 600119",
+    "deliveryNote": "Fresh flower delivery across Chennai",
+    "instagram": "",
+    "shippingFee": 0,
+    "defaultShippingCharge": 60,
+    "freeShippingAbove": 999,
+    "seoTitle": "Vishnu Flora | Fresh Flower Bouquets in Chennai, Solinganallur",
+    "seoDescription": "Fresh rose bouquets, birthday & wedding flowers, flower boxes and garlands from Vishnu Flora, Perumbakkam Road, Solinganallur, Chennai."
+  },
+  "categories": [
+    {
+      "name": "Rose Bouquets",
+      "desc": "Classic roses for love, anniversaries and apologies.",
+      "sizes": [
+        "Petite (6 stems)",
+        "Classic (12 stems)",
+        "Premium (24 stems)",
+        "Grand (50 stems)"
+      ],
+      "tags": "red roses bouquet"
+    },
+    {
+      "name": "Mixed Bouquets",
+      "desc": "Seasonal blooms arranged by our florists.",
+      "sizes": [
+        "Petite (6 stems)",
+        "Classic (12 stems)",
+        "Premium (24 stems)",
+        "Grand (50 stems)"
+      ],
+      "tags": "mixed flowers bouquet"
+    },
+    {
+      "name": "Wedding Flowers",
+      "desc": "Bridal bouquets and wedding florals.",
+      "sizes": [
+        "Petite (6 stems)",
+        "Classic (12 stems)",
+        "Premium (24 stems)",
+        "Grand (50 stems)"
+      ],
+      "tags": "wedding bouquet bride"
+    },
+    {
+      "name": "Birthday Flowers",
+      "desc": "Bright, cheerful bouquets to celebrate.",
+      "sizes": [
+        "Petite (6 stems)",
+        "Classic (12 stems)",
+        "Premium (24 stems)",
+        "Grand (50 stems)"
+      ],
+      "tags": "birthday flowers bouquet"
+    },
+    {
+      "name": "Orchids & Lilies",
+      "desc": "Elegant long-lasting stems.",
+      "sizes": [
+        "Petite (6 stems)",
+        "Classic (12 stems)",
+        "Premium (24 stems)",
+        "Grand (50 stems)"
+      ],
+      "tags": "orchid lily flowers"
+    },
+    {
+      "name": "Sunflowers & Gerberas",
+      "desc": "Sunny blooms that lift any mood.",
+      "sizes": [
+        "Petite (6 stems)",
+        "Classic (12 stems)",
+        "Premium (24 stems)",
+        "Grand (50 stems)"
+      ],
+      "tags": "sunflower gerbera bouquet"
+    },
+    {
+      "name": "Flower Boxes",
+      "desc": "Luxury blooms in a keepsake box.",
+      "sizes": [
+        "Small box",
+        "Large box"
+      ],
+      "tags": "flower box roses"
+    },
+    {
+      "name": "Jasmine & Garlands",
+      "desc": "Traditional fresh garlands and mullai.",
+      "sizes": [
+        "Small",
+        "Medium",
+        "Large"
+      ],
+      "tags": "jasmine garland flowers"
+    }
+  ],
+  "products": [
+    {
+      "name": "Red Rose Romance Bouquet",
+      "cat": "Rose Bouquets",
+      "base": 599,
+      "flowers": "Red roses, gypsophila, green fillers",
+      "desc": "Velvety red roses hand-tied with baby’s breath. The classic way to say I love you.",
+      "tags": [
+        "romantic",
+        "anniversary",
+        "love"
+      ],
+      "colors": [
+        [
+          "Deep Red",
+          "#C1121F",
+          "red,roses,bouquet"
+        ],
+        [
+          "Hot Pink",
+          "#E64980",
+          "pink,roses,bouquet"
+        ]
+      ],
+      "best": true,
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blush Pink Rose Bouquet",
+      "cat": "Rose Bouquets",
+      "base": 549,
+      "flowers": "Pink roses, eucalyptus",
+      "desc": "Soft pink roses with fresh eucalyptus, wrapped in pastel paper.",
+      "tags": [
+        "romantic",
+        "birthday"
+      ],
+      "colors": [
+        [
+          "Blush Pink",
+          "#F4A6C0",
+          "pink,roses,flowers"
+        ],
+        [
+          "Peach",
+          "#FFB38A",
+          "peach,roses,flowers"
+        ]
+      ],
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "White Rose Elegance",
+      "cat": "Rose Bouquets",
+      "base": 649,
+      "flowers": "White roses, lisianthus",
+      "desc": "Pure white roses for weddings, thank-yous and quiet moments.",
+      "tags": [
+        "wedding",
+        "sympathy"
+      ],
+      "colors": [
+        [
+          "Pure White",
+          "#F8F4EC",
+          "white,roses,bouquet"
+        ]
+      ],
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Garden Fresh Mixed Bouquet",
+      "cat": "Mixed Bouquets",
+      "base": 699,
+      "flowers": "Seasonal mixed flowers, greens",
+      "desc": "A just-picked garden mix in warm, happy colours.",
+      "tags": [
+        "birthday",
+        "get well"
+      ],
+      "colors": [
+        [
+          "Garden Mix",
+          "#F59F00",
+          "mixed,flowers,bouquet"
+        ],
+        [
+          "Pastel Mix",
+          "#C9B6F2",
+          "pastel,flowers,bouquet"
+        ]
+      ],
+      "best": true,
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Vibrant Fiesta Bouquet",
+      "cat": "Mixed Bouquets",
+      "base": 799,
+      "flowers": "Gerbera, roses, carnations",
+      "desc": "A burst of colour for celebrations big and small.",
+      "tags": [
+        "birthday",
+        "celebration"
+      ],
+      "colors": [
+        [
+          "Fiesta",
+          "#FF6B6B",
+          "colorful,flowers,bouquet"
+        ]
+      ],
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bridal Hand Bouquet",
+      "cat": "Wedding Flowers",
+      "base": 1499,
+      "flowers": "Roses, orchids, tuberose",
+      "desc": "A hand-crafted bridal bouquet, made to match your day. Order 2 days ahead.",
+      "tags": [
+        "wedding",
+        "bridal"
+      ],
+      "colors": [
+        [
+          "Ivory & Blush",
+          "#F6D6DC",
+          "bridal,bouquet,wedding"
+        ],
+        [
+          "Classic White",
+          "#FBF7F0",
+          "white,wedding,bouquet"
+        ]
+      ],
+      "best": true,
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Happy Birthday Surprise Bouquet",
+      "cat": "Birthday Flowers",
+      "base": 649,
+      "flowers": "Gerbera, carnations, roses",
+      "desc": "Cheerful and bright, the bouquet that makes birthdays pop.",
+      "tags": [
+        "birthday",
+        "celebration"
+      ],
+      "colors": [
+        [
+          "Rainbow",
+          "#FF8A65",
+          "birthday,flowers,bouquet"
+        ],
+        [
+          "Sunny Yellow",
+          "#FFC93C",
+          "yellow,flowers,bouquet"
+        ]
+      ],
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sweet Celebration Bouquet",
+      "cat": "Birthday Flowers",
+      "base": 599,
+      "flowers": "Gerbera, daisies",
+      "desc": "Playful gerberas and daisies tied with a ribbon.",
+      "tags": [
+        "birthday",
+        "thank you"
+      ],
+      "colors": [
+        [
+          "Candy Pink",
+          "#FF8FB1",
+          "gerbera,flowers,pink"
+        ]
+      ],
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Purple Orchid Stems",
+      "cat": "Orchids & Lilies",
+      "base": 899,
+      "flowers": "Dendrobium orchids",
+      "desc": "Graceful orchid stems that stay fresh for days.",
+      "tags": [
+        "anniversary",
+        "elegant"
+      ],
+      "colors": [
+        [
+          "Royal Purple",
+          "#8E44AD",
+          "purple,orchid,flowers"
+        ],
+        [
+          "White Orchid",
+          "#F5F0FA",
+          "white,orchid,flowers"
+        ]
+      ],
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "White Lily Bouquet",
+      "cat": "Orchids & Lilies",
+      "base": 799,
+      "flowers": "Oriental lilies, greens",
+      "desc": "Fragrant white lilies for gifting and gratitude.",
+      "tags": [
+        "sympathy",
+        "get well"
+      ],
+      "colors": [
+        [
+          "White Lily",
+          "#FAF7F2",
+          "white,lily,flowers"
+        ],
+        [
+          "Pink Lily",
+          "#F28DB2",
+          "pink,lily,flowers"
+        ]
+      ],
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sunshine Sunflower Bouquet",
+      "cat": "Sunflowers & Gerberas",
+      "base": 599,
+      "flowers": "Sunflowers, greens",
+      "desc": "Golden sunflowers to brighten someone’s day.",
+      "tags": [
+        "birthday",
+        "get well",
+        "congratulations"
+      ],
+      "colors": [
+        [
+          "Sunny Gold",
+          "#FFB703",
+          "sunflower,bouquet,yellow"
+        ]
+      ],
+      "best": true,
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gerbera Joy Bouquet",
+      "cat": "Sunflowers & Gerberas",
+      "base": 549,
+      "flowers": "Gerbera daisies, fillers",
+      "desc": "Big, bold gerberas in happy shades.",
+      "tags": [
+        "birthday",
+        "congratulations"
+      ],
+      "colors": [
+        [
+          "Orange Pop",
+          "#FF7F11",
+          "orange,gerbera,flowers"
+        ],
+        [
+          "Pink Pop",
+          "#FF5C8A",
+          "pink,gerbera,flowers"
+        ]
+      ],
+      "sizeRows": [
+        {
+          "size": "Petite (6 stems)",
+          "m": 1
+        },
+        {
+          "size": "Classic (12 stems)",
+          "m": 1.8
+        },
+        {
+          "size": "Premium (24 stems)",
+          "m": 3.2
+        },
+        {
+          "size": "Grand (50 stems)",
+          "m": 6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rose Love Box",
+      "cat": "Flower Boxes",
+      "base": 1299,
+      "flowers": "Premium roses in a round box",
+      "desc": "Long-stem roses arranged in a keepsake box.",
+      "tags": [
+        "anniversary",
+        "romantic",
+        "love"
+      ],
+      "colors": [
+        [
+          "Red Roses",
+          "#B5179E",
+          "roses,flower,box"
+        ],
+        [
+          "Pink Roses",
+          "#F78FB3",
+          "pink,roses,box"
+        ]
+      ],
+      "best": true,
+      "size": [
+        {
+          "size": "Small box",
+          "m": 1
+        },
+        {
+          "size": "Large box",
+          "m": 1.6
+        }
+      ],
+      "sizeRows": [
+        {
+          "size": "Small box",
+          "m": 1
+        },
+        {
+          "size": "Large box",
+          "m": 1.6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Luxe Bloom Box",
+      "cat": "Flower Boxes",
+      "base": 1799,
+      "flowers": "Roses, hydrangea, lisianthus",
+      "desc": "Our signature designer box of premium seasonal blooms.",
+      "tags": [
+        "anniversary",
+        "luxury",
+        "wedding"
+      ],
+      "colors": [
+        [
+          "Pastel Luxe",
+          "#E9D5FF",
+          "luxury,flowers,arrangement"
+        ]
+      ],
+      "size": [
+        {
+          "size": "Small box",
+          "m": 1
+        },
+        {
+          "size": "Large box",
+          "m": 1.6
+        }
+      ],
+      "sizeRows": [
+        {
+          "size": "Small box",
+          "m": 1
+        },
+        {
+          "size": "Large box",
+          "m": 1.6
+        }
+      ],
+      "optionGroups": [
+        {
+          "name": "Wrapping",
+          "required": true,
+          "choices": [
+            {
+              "label": "Classic kraft paper",
+              "price": 0
+            },
+            {
+              "label": "Premium ribbon wrap",
+              "price": 100
+            }
+          ]
+        },
+        {
+          "name": "Message card",
+          "required": false,
+          "choices": [
+            {
+              "label": "No card",
+              "price": 0
+            },
+            {
+              "label": "Add a handwritten card",
+              "price": 49
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fresh Jasmine Garland",
+      "cat": "Jasmine & Garlands",
+      "base": 149,
+      "flowers": "Fresh jasmine (mullai)",
+      "desc": "Fragrant hand-strung jasmine garland, made fresh.",
+      "tags": [
+        "traditional",
+        "pooja",
+        "wedding"
+      ],
+      "colors": [
+        [
+          "Jasmine White",
+          "#FFFDF5",
+          "jasmine,garland,flowers"
+        ]
+      ],
+      "size": [
+        {
+          "size": "Small",
+          "m": 1
+        },
+        {
+          "size": "Medium",
+          "m": 1.6
+        },
+        {
+          "size": "Large",
+          "m": 2.4
+        }
+      ],
+      "sizeRows": [
+        {
+          "size": "Small",
+          "m": 1
+        },
+        {
+          "size": "Medium",
+          "m": 1.6
+        },
+        {
+          "size": "Large",
+          "m": 2.4
+        }
+      ],
+      "optionGroups": []
+    },
+    {
+      "name": "Marigold Celebration Garland",
+      "cat": "Jasmine & Garlands",
+      "base": 249,
+      "flowers": "Marigold (thulukka samanthi)",
+      "desc": "Bright marigold garland for festivals, poojas and decor.",
+      "tags": [
+        "traditional",
+        "festival",
+        "pooja"
+      ],
+      "colors": [
+        [
+          "Marigold",
+          "#FF9F1C",
+          "marigold,garland,flowers"
+        ]
+      ],
+      "size": [
+        {
+          "size": "Small",
+          "m": 1
+        },
+        {
+          "size": "Medium",
+          "m": 1.6
+        },
+        {
+          "size": "Large",
+          "m": 2.4
+        }
+      ],
+      "sizeRows": [
+        {
+          "size": "Small",
+          "m": 1
+        },
+        {
+          "size": "Medium",
+          "m": 1.6
+        },
+        {
+          "size": "Large",
+          "m": 2.4
+        }
+      ],
+      "optionGroups": []
+    }
+  ],
+  "banners": [
+    {
+      "title": "Fresh bouquets for every moment",
+      "subtitle": "Hand-tied daily in Solinganallur, Chennai.",
+      "link": "/products",
+      "buttonText": "Shop bouquets",
+      "tags": "flower,bouquet,colorful"
+    },
+    {
+      "title": "Roses that say it all",
+      "subtitle": "Romantic rose bouquets and flower boxes.",
+      "link": "/category/rose-bouquets",
+      "buttonText": "Shop roses",
+      "tags": "roses,bouquet,romantic"
+    },
+    {
+      "title": "Flowers for your big day",
+      "subtitle": "Bridal bouquets and wedding florals.",
+      "link": "/category/wedding-flowers",
+      "buttonText": "Wedding flowers",
+      "tags": "wedding,bouquet,flowers"
+    }
+  ],
+  "combos": [
+    {
+      "name": "Anniversary Duo",
+      "desc": "Red rose bouquet plus the rose love box.",
+      "items": [
+        "red-rose-romance-bouquet",
+        "rose-love-box"
+      ],
+      "price": 1699,
+      "tags": "roses,gift,flowers"
+    },
+    {
+      "name": "Birthday Bright Pair",
+      "desc": "Birthday surprise bouquet plus sunflower bouquet.",
+      "items": [
+        "happy-birthday-surprise-bouquet",
+        "sunshine-sunflower-bouquet"
+      ],
+      "price": 1099,
+      "tags": "birthday,flowers,gift"
+    },
+    {
+      "name": "Pooja Garland Set",
+      "desc": "Jasmine and marigold garlands together.",
+      "items": [
+        "fresh-jasmine-garland",
+        "marigold-celebration-garland"
+      ],
+      "price": 349,
+      "tags": "garland,flowers,marigold"
+    }
+  ],
+  "coupons": [
+    {
+      "code": "WELCOME10",
+      "type": "percent",
+      "value": 10,
+      "minOrderValue": 499,
+      "maxDiscount": 150
+    },
+    {
+      "code": "FLORA100",
+      "type": "flat",
+      "value": 100,
+      "minOrderValue": 999,
+      "maxDiscount": 0
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "project": "Vishnu Flora",
+  "type": "Flower bouquet e-commerce website (Next.js 14 App Router + MongoDB)",
+  "role": "Act as a senior full-stack developer and senior creative UI/UX designer.",
+  "business": {
+    "name": "Vishnu Flora",
+    "address": "No. 18/1, Perumbakkam Road, Solinganallur, Chennai - 600119",
+    "phone": "9363742046",
+    "whatsapp": "919363742046",
+    "email": "Vishnuflorachennai1999@gmail.com"
+  },
+  "goal": "Convert the existing clothing boutique platform into a flower and bouquet shop. Keep ALL functionality (catalog, variants, cart, checkout, coupons, combos, reviews, reels, admin, orders, invoices). Replace only the visual layer and the content model wording.",
+  "rules": {
+    "data": [
+      "NO hard-coded or dummy content in the UI. Every product, category, banner, combo, coupon, review, reel, price, stock figure, image, contact detail and SEO text is read from MongoDB.",
+      "Images are stored/served by the backend (storage/uploads or Cloudflare R2) and the DB holds only the URL/path.",
+      "Pages fetch on the server (ISR, revalidate 600s) with admin writes calling revalidatePath/revalidateTag.",
+      "No fake testimonials. Reviews appear only from real, approved, featured reviews."
+    ],
+    "ui": [
+      "LIGHT theme only. No dark mode.",
+      "Colourful, flower-inspired, matches the logo (edit the 6 palette tokens in tailwind.config.js and app/globals.css to match the final logo).",
+      "Mobile-first and responsive on phone, tablet, laptop and wide desktop.",
+      "Minimal copy: short headings, one-line subtitles, no long descriptions.",
+      "Award-winning, alive feel: scroll-triggered reveals, parallax, drifting petals, Ken Burns hero, marquee, hover image swap, smooth drawers. Respect prefers-reduced-motion."
+    ],
+    "seo": [
+      "Unique title/description per page from DB seoTitle/seoDescription with fallbacks.",
+      "Florist + LocalBusiness + WebSite JSON-LD with address, phone, email, search action.",
+      "sitemap.xml and robots.txt generated from DB, canonical URLs per page, semantic HTML, one h1 per page, descriptive alt text, lazy-loaded images."
+    ]
+  },
+  "designSystem": {
+    "palette": {
+      "cream": "#FFF9F4", "petal": "#FFEEF3", "blush": "#FAD1DE", "rose": "#D6336C", "roseDark": "#B02458",
+      "leaf": "#2E8B57", "mint": "#E3F5EA", "marigold": "#FFB627", "sun": "#FFF2CC", "lavender": "#A78BFA",
+      "lilac": "#F0EAFF", "peach": "#FF8A65", "ink": "#2A1620", "mute": "#7B6470"
+    },
+    "fonts": { "display": "Fraunces (soft romantic serif, italic accents)", "body": "Outfit" },
+    "shapes": ["arch images (rounded-t-full)", "petal radius", "pill buttons", "scalloped footer edge"],
+    "motion": ["Reveal (IntersectionObserver)", "clip-path curtain reveal", "floating petals", "kenburns", "marquee", "bloom entrance", "parallax via CSS var"]
+  },
+  "landingPage": {
+    "route": "/",
+    "sections": [
+      { "id": "hero", "layout": "split: copy left, arched image carousel right with parallax and floating petals", "data": "Banner collection (fallback: newest products)", "fields": ["title", "subtitle", "image", "mobileImage", "link", "buttonText"] },
+      { "id": "marquee", "layout": "top strip", "data": "Coupon collection (active) + Settings.freeShippingAbove" },
+      { "id": "categories", "layout": "staggered arch grid", "data": "Category (parent=null, active, sortOrder)" },
+      { "id": "bestsellers", "layout": "scroll-snap rail with arrows", "data": "Product.isBestSeller sorted by soldCount (fallback: newest)" },
+      { "id": "spotlight", "layout": "image left, 3 promises right", "data": "top product + Settings.deliveryNote" },
+      { "id": "occasions", "layout": "pastel pill cloud", "data": "distinct Product.tags by frequency" },
+      { "id": "newArrivals", "layout": "offset 4-column grid", "data": "Product newest" },
+      { "id": "offers", "layout": "highlighted panel", "data": "Product with live discount", "hiddenWhenEmpty": true },
+      { "id": "hampers", "layout": "3 cards", "data": "Combo", "hiddenWhenEmpty": true },
+      { "id": "reviews", "data": "Review approved + featured", "hiddenWhenEmpty": true },
+      { "id": "reels", "data": "Reel active", "hiddenWhenEmpty": true },
+      { "id": "visitUs", "layout": "gradient CTA panel", "data": "Settings.address / phone / whatsapp / openingHours / mapUrl" }
+    ]
+  },
+  "productModel": {
+    "mapping": {
+      "variant.color": "Flower colour / style",
+      "variant.sizes[].size": "Bouquet size (Petite 6 stems, Classic 12, Premium 24, Grand 50)",
+      "product.fabric": "Flowers used",
+      "product.optionGroups": "Add-ons: wrapping, message card (priced extras)",
+      "product.tags": "Occasions: birthday, anniversary, wedding, sympathy..."
+    },
+    "card": "arched image, hover second image, wishlist heart, badge (Bestseller / % off / Only n left / Sold out), name, rating, price + strike price, Notify me when sold out"
+  },
+  "collections": {
+    "admins": ["name", "email", "passwordHash", "role"],
+    "categories": ["name", "slug", "image", "description", "sizes[]", "sortOrder", "isActive", "seoTitle", "seoDescription"],
+    "products": ["name", "slug", "sku", "description", "category", "fabric", "tags[]", "variants[{color,colorHex,images[],price,compareAtPrice,stockMode,sizes[{size,stock,sku,price}]}]", "optionGroups[]", "basePrice", "discount", "rating", "reviewCount", "isBestSeller", "isActive", "seoTitle", "seoDescription"],
+    "banners": ["title", "subtitle", "image", "mobileImage", "link", "buttonText", "sortOrder", "isActive"],
+    "combos": ["name", "slug", "images[]", "products[]", "comboPrice", "originalPrice", "isActive"],
+    "coupons": ["code", "type", "value", "minOrderValue", "maxDiscount", "expiresAt", "isActive"],
+    "reviews": ["product", "customerName", "rating", "comment", "images[]", "isApproved", "isFeatured"],
+    "reels": ["title", "videoUrl", "thumbnail", "product", "isActive"],
+    "settings": ["storeName", "logo", "tagline", "phone", "whatsapp", "email", "address", "openingHours", "deliveryNote", "mapUrl", "instagram", "facebook", "youtube", "shipping rules", "seoTitle", "seoDescription"]
+  },
+  "environment": {
+    "MONGO_URI": "mongodb://localhost:27017/Vishnu-flora",
+    "JWT_SECRET": "(set in .env)",
+    "NEXT_PUBLIC_SITE_NAME": "Vishnu Flora",
+    "ADMIN_EMAIL": "vishnuflora@gmail.com",
+    "ADMIN_PASSWORD": "(set in .env)"
+  },
+  "commands": ["npm install", "npm run seed", "npm run dev"],
+  "deliverable": "Full downloadable project (zip) with seed data and instructions."
+}

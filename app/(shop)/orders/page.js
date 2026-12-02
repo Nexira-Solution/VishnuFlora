@@ -5,6 +5,7 @@ import Image from 'next/image';
 import toast from 'react-hot-toast';
 import { Package, Phone, Truck, Star, X, Loader2, ImagePlus, CheckCircle2 } from 'lucide-react';
 import { formatINR } from '@/lib/utils';
+import { OrderListSkeleton } from '@/components/Skeletons';
 
 // Theme: #D6336C (royal purple), #FFB627 (gold), #FFF9F4 (ivory), #2A1620 (deep plum), #FAD1DE (lavender)
 const INK = '#2A1620';          // primary text
@@ -228,7 +229,9 @@ export default function OrdersPage() {
 
       {error && <p className="text-sm mb-4" style={{ color: RUST }}>{error}</p>}
 
-      {orders !== null && orders.length === 0 && !error && (
+      {loading && <OrderListSkeleton count={2} />}
+
+      {!loading && orders !== null && orders.length === 0 && !error && (
         <div className="text-center py-16">
           <Package size={26} strokeWidth={1.5} className="mx-auto mb-3" style={{ color: PEACH, opacity: 0.6 }} />
           <p className="text-sm" style={{ color: INK_SOFT }}>No orders found for this number</p>

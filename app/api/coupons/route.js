@@ -1,7 +1,10 @@
+export const dynamic = 'force-dynamic';
+
 import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/mongodb';
 import Coupon from '@/models/Coupon';
-import { getAdminFromRequest, requireAdmin } from '@/lib/apiAuth';
+import { getAdminFromRequest } from '@/lib/auth';
+import { requireAdmin } from '@/lib/apiAuth';
 
 export async function GET(req) {
   await dbConnect();

@@ -3,10 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCard from './ProductCard';
+import { ProductRailSkeleton } from './Skeletons';
 
 const AUTOPLAY_MS = 4500;
 
-export default function ProductRail({ products = [] }) {
+export default function ProductRail({ products = [], loading = false }) {
+  if (loading && !products.length) {
+    return <ProductRailSkeleton />;
+  }
+  return <ProductRailInner products={products} />;
+}
+
+function ProductRailInner({ products = [] }) {
   const count = products.length;
 
   const viewportRef = useRef(null);

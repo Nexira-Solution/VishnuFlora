@@ -375,11 +375,9 @@ export default function ProductClient({ data }) {
         <div className="grid sm:grid-cols-2 gap-6 sm:gap-12 lg:gap-16">
 
           {/* ── Gallery ── */}
-          <div className="sm:sticky sm:top-10 sm:self-start">
-            {/* Mobile: edge-to-edge and keep the image width consistent across
-                screen heights. Desktop: same 4:5 box with rounded corners. */}
+          <div className="min-w-0 sm:sticky sm:top-10 sm:self-start">
             <div
-              className="relative -mx-4 w-[calc(100%_+_2rem)] sm:mx-0 sm:w-full aspect-[4/5] overflow-hidden sm:rounded-[4px] touch-pan-y"
+              className="relative w-full aspect-[4/5] overflow-hidden rounded-[4px] touch-pan-y"
               style={{ background: PEACH_WASH }}
               onTouchStart={onTouchStart}
               onTouchEnd={onTouchEnd}
@@ -516,7 +514,7 @@ export default function ProductClient({ data }) {
           </div>
 
           {/* ── Details ── */}
-          <div className="flex flex-col">
+          <div className="min-w-0 flex flex-col">
             {product.category?.name && (
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] mb-1.5 sm:mb-2" style={{ color: PURPLE }}>
                 {product.category.name}

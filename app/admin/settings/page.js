@@ -4,13 +4,6 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Trash2, Plus } from 'lucide-react';
 import { INDIAN_STATES } from '@/lib/indianStates';
-import { getYouTubeId } from '@/lib/youtube';
-
-const LIVE_DAYS = [
-  ['yesterday', 'Yesterday (replay)'],
-  ['today', 'Today (live)'],
-  ['tomorrow', 'Tomorrow (upcoming)']
-];
 
 const DEFAULT_SHOP_LINKS = [
   { label: 'All Bouquets', route: '/bouquets', enabled: true },
@@ -38,26 +31,12 @@ export default function AdminSettingsPage() {
           stateShipping: d.settings.stateShipping || [],
           shopLinks: d.settings.shopLinks?.length ? d.settings.shopLinks : DEFAULT_SHOP_LINKS,
           helpLinks: d.settings.helpLinks?.length ? d.settings.helpLinks : DEFAULT_HELP_LINKS,
-          liveStreams: {
-            yesterday: { title: '', url: '', ...d.settings.liveStreams?.yesterday },
-            today: { title: '', url: '', ...d.settings.liveStreams?.today },
-            tomorrow: { title: '', url: '', ...d.settings.liveStreams?.tomorrow }
-          }
         })
       );
   }, []);
 
   async function submit(e) {
     e.preventDefault();
-
-    const badDay = LIVE_DAYS.find(([day]) => {
-      const url = form.liveStreams[day].url.trim();
-      return url && !getYouTubeId(url);
-    });
-    if (badDay) {
-      toast.error(`${badDay[1]}: not a valid YouTube link`);
-      return;
-    }
 
     const res = await fetch('/api/admin/settings', {
       method: 'PUT',
@@ -93,13 +72,6 @@ export default function AdminSettingsPage() {
 
   function removeRule(idx) {
     setForm((f) => ({ ...f, stateShipping: f.stateShipping.filter((_, i) => i !== idx) }));
-  }
-
-  function updateLive(day, patch) {
-    setForm((f) => ({
-      ...f,
-      liveStreams: { ...f.liveStreams, [day]: { ...f.liveStreams[day], ...patch } }
-    }));
   }
 
   // Empty input = null = "use the global value"
@@ -217,16 +189,6 @@ export default function AdminSettingsPage() {
             />
           </div>
 
-          <div>
-            <label className="text-sm font-medium">Developer Website URL (optional)</label>
-            <input
-              placeholder="https://..."
-              className="w-full border rounded-lg px-3 py-2 text-sm mt-1"
-              value={form.developerUrl || ''}
-              onChange={(e) => setForm({ ...form, developerUrl: e.target.value })}
-            />
-          </div>
-
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="text-xs font-medium">Footer Background</label>
@@ -256,9 +218,23 @@ export default function AdminSettingsPage() {
 
           <div className="grid sm:grid-cols-2 gap-4 pt-2">
             <div>
-              <p className="text-xs font-semibold mb-2">Shop Links (max 3)</p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-semibold">Shop Links</p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((f) => ({
+                      ...f,
+                      shopLinks: [...(f.shopLinks || []), { label: '', route: '', enabled: true }],
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 rounded-md border border-brand-magenta/30 px-2 py-1 text-[11px] font-medium text-brand-magenta hover:bg-brand-magenta/5"
+                >
+                  <Plus size={12} /> Add Link
+                </button>
+              </div>
               <div className="space-y-2">
-                {(form.shopLinks || []).slice(0, 3).map((item, idx) => (
+                {(form.shopLinks || []).map((item, idx) => (
                   <div key={idx} className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -273,6 +249,7 @@ export default function AdminSettingsPage() {
                       }
                     />
                     <input
+                      placeholder="Link label"
                       className="flex-1 border rounded px-2 py-1 text-xs"
                       value={item.label}
                       onChange={(e) =>
@@ -285,6 +262,7 @@ export default function AdminSettingsPage() {
                       }
                     />
                     <input
+                      placeholder="/route"
                       className="w-28 border rounded px-2 py-1 text-xs"
                       value={item.route}
                       onChange={(e) =>
@@ -296,13 +274,40 @@ export default function AdminSettingsPage() {
                         }))
                       }
                     />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((f) => ({
+                          ...f,
+                          shopLinks: f.shopLinks.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      aria-label="Remove shop link"
+                      className="text-brand-ink/40 hover:text-brand-magenta p-1"
+                    >
+                      <Trash2 size={13} />
+                    </button>
                   </div>
                 ))}
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-semibold mb-2">Help Links</p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-semibold">Help Links</p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((f) => ({
+                      ...f,
+                      helpLinks: [...(f.helpLinks || []), { label: '', route: '', enabled: true }],
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 rounded-md border border-brand-magenta/30 px-2 py-1 text-[11px] font-medium text-brand-magenta hover:bg-brand-magenta/5"
+                >
+                  <Plus size={12} /> Add Link
+                </button>
+              </div>
               <div className="space-y-2">
                 {(form.helpLinks || []).map((item, idx) => (
                   <div key={idx} className="flex items-center gap-2">
@@ -319,6 +324,7 @@ export default function AdminSettingsPage() {
                       }
                     />
                     <input
+                      placeholder="Link label"
                       className="flex-1 border rounded px-2 py-1 text-xs"
                       value={item.label}
                       onChange={(e) =>
@@ -331,6 +337,7 @@ export default function AdminSettingsPage() {
                       }
                     />
                     <input
+                      placeholder="/route"
                       className="w-28 border rounded px-2 py-1 text-xs"
                       value={item.route}
                       onChange={(e) =>
@@ -342,42 +349,23 @@ export default function AdminSettingsPage() {
                         }))
                       }
                     />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((f) => ({
+                          ...f,
+                          helpLinks: f.helpLinks.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      aria-label="Remove help link"
+                      className="text-brand-ink/40 hover:text-brand-magenta p-1"
+                    >
+                      <Trash2 size={13} />
+                    </button>
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* ───────── YouTube live ───────── */}
-        <div className="pt-4 border-t">
-          <h2 className="font-semibold text-sm">YouTube Live</h2>
-          <p className="text-xs text-brand-ink/50 mb-3">
-            Paste the YouTube live / video link for each day. Leave blank to hide that day on the website.
-          </p>
-          <div className="space-y-3">
-            {LIVE_DAYS.map(([day, label]) => {
-              const url = form.liveStreams[day].url;
-              const invalid = url.trim() && !getYouTubeId(url);
-              return (
-                <div key={day} className="border rounded-lg p-3">
-                  <label className="text-sm font-medium">{label}</label>
-                  <input
-                    className="w-full border rounded-lg px-3 py-2 text-sm mt-1"
-                    placeholder="Title (optional), e.g. Saree Collection Live – 8 PM"
-                    value={form.liveStreams[day].title}
-                    onChange={(e) => updateLive(day, { title: e.target.value })}
-                  />
-                  <input
-                    className={`w-full border rounded-lg px-3 py-2 text-sm mt-2 ${invalid ? 'border-red-400' : ''}`}
-                    placeholder="https://www.youtube.com/live/XXXXXXXXXXX"
-                    value={url}
-                    onChange={(e) => updateLive(day, { url: e.target.value })}
-                  />
-                  {invalid && <p className="text-xs text-red-500 mt-1">Not a valid YouTube link.</p>}
-                </div>
-              );
-            })}
           </div>
         </div>
 

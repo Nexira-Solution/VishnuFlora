@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
+import { ProductGridSkeleton } from '@/components/Skeletons';
 
 function SearchResults() {
   const params = useSearchParams();
@@ -24,9 +25,7 @@ function SearchResults() {
       <p className="text-neutral-400 text-sm mb-6">{products.length} products found</p>
 
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-[3/4] rounded-xl bg-pink-50 animate-pulse" />)}
-        </div>
+        <ProductGridSkeleton count={8} className="grid grid-cols-2 sm:grid-cols-4 gap-4" />
       ) : products.length === 0 ? (
         <p className="text-neutral-400 py-10 text-center">No products matched your search.</p>
       ) : (
@@ -40,7 +39,15 @@ function SearchResults() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-4 py-20 text-center text-neutral-400">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 py-8">
+          <div className="h-7 w-56 rounded-full flora-shimmer mb-2" />
+          <div className="h-4 w-32 rounded-full flora-shimmer mb-6" />
+          <ProductGridSkeleton count={8} className="grid grid-cols-2 sm:grid-cols-4 gap-4" />
+        </div>
+      }
+    >
       <SearchResults />
     </Suspense>
   );

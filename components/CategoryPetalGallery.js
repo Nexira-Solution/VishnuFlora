@@ -318,6 +318,42 @@ import {
   Sprout,
   Sun,
 } from 'lucide-react';
+import { CategoryHoneycombSkeleton } from '@/components/Skeletons';
+
+function HexTileImage({ src, alt }) {
+  const imgRef = useRef(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [src]);
+
+  return (
+    <>
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="flora-shimmer absolute inset-0 transition-opacity duration-300"
+        />
+      )}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`h-full w-full object-cover object-center transition-all duration-[400ms] ease-out group-hover:scale-[1.07] motion-reduce:transition-none ${
+          loaded ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+    </>
+  );
+}
 
 function pickCategoryIcon(name = '', slug = '') {
   const s = `${name} ${slug}`.toLowerCase();
@@ -359,6 +395,7 @@ const MANUAL_SCROLL_RESUME_MS = 1400;
 
 export default function CategoryPetalGallery({ initialCategories = [] }) {
   const [categories, setCategories] = useState(initialCategories);
+  const [loading, setLoading] = useState(() => !initialCategories?.length);
   const [revealed, setRevealed] = useState(false);
   const [containerW, setContainerW] = useState(1200);
   const [hoverPaused, setHoverPaused] = useState(false);
@@ -389,7 +426,10 @@ export default function CategoryPetalGallery({ initialCategories = [] }) {
           : null;
         if (list && list.length > 0) setCategories(list);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, []);
 
@@ -479,6 +519,10 @@ export default function CategoryPetalGallery({ initialCategories = [] }) {
   }, []);
 
   const columns = useMemo(() => buildColumns(categories), [categories]);
+
+  if (loading && !categories.length) {
+    return <CategoryHoneycombSkeleton />;
+  }
 
   if (!categories.length) return null;
 
@@ -625,7 +669,7 @@ export default function CategoryPetalGallery({ initialCategories = [] }) {
                         key={`${copyIndex}-${item._id || item.slug}`}
                         href={`/category/${item.slug}`}
                         tabIndex={copyIndex > 0 ? -1 : undefined}
-                        className={`group absolute block transition-all duration-700 ease-out hover:z-30 focus:z-30 focus:outline-none motion-reduce:transition-none ${
+                        className={`hex-tile-link group absolute block outline-none ring-0 transition-all duration-700 ease-out hover:z-30 focus:z-30 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none motion-reduce:transition-none ${
                           revealed
                             ? 'translate-y-0 opacity-100'
                             : 'translate-y-4 opacity-0 motion-reduce:translate-y-0 motion-reduce:opacity-100'
@@ -635,6 +679,7 @@ export default function CategoryPetalGallery({ initialCategories = [] }) {
                           top,
                           width: W,
                           height: H,
+                          outline: 'none',
                           transitionDelay: revealed ? `${delayMs}ms` : '0ms',
                         }}
                       >
@@ -667,14 +712,7 @@ export default function CategoryPetalGallery({ initialCategories = [] }) {
                             }}
                           >
                             {item.image ? (
-                              <img
-                                src={item.image}
-                                alt={copyIndex === 0 ? item.name : ''}
-                                loading="lazy"
-                                decoding="async"
-                                draggable={false}
-                                className="h-full w-full object-cover object-center transition-transform duration-[400ms] ease-out group-hover:scale-[1.07] motion-reduce:transition-none"
-                              />
+                              <HexTileImage src={item.image} alt={copyIndex === 0 ? item.name : ''} />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center">
                                 <Flower2 size={W * 0.22} className="text-[#D93675]/40" />
@@ -722,7 +760,7 @@ export default function CategoryPetalGallery({ initialCategories = [] }) {
                               points={HEX_POINTS}
                               fill="none"
                               stroke={`url(#gold-${copyIndex}-${idx})`}
-                              className="transition-all duration-[350ms] ease-out group-hover:[stroke:#E77BA0]"
+                              className="transition-all duration-[350ms] ease-out group-hover:[stroke:#E77BA0] group-focus-visible:[stroke:#E77BA0]"
                               strokeWidth="3"
                               strokeLinejoin="round"
                               vectorEffect="non-scaling-stroke"

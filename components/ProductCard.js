@@ -35,6 +35,7 @@ function ProductCard({ product, priority = false, index = 0 }) {
   const { isWishlisted, toggleWishlist } = useWishlist();
   const wished = isWishlisted(wishId);
   const [notify, setNotify] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   const onHeart = useCallback((e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(wishId); }, [toggleWishlist, wishId]);
 
@@ -83,6 +84,12 @@ function ProductCard({ product, priority = false, index = 0 }) {
               className="relative aspect-[3/4] w-full overflow-hidden rounded-t-[999px] rounded-b-2xl sm:aspect-[4/5] sm:rounded-b-3xl"
               style={{ background: WASHES[index % WASHES.length] }}
             >
+              {!imgLoaded && (
+                <div
+                  aria-hidden="true"
+                  className="flora-shimmer pointer-events-none absolute inset-0 z-[1]"
+                />
+              )}
               <Image
                 src={image}
                 alt={product.name}
@@ -90,7 +97,11 @@ function ProductCard({ product, priority = false, index = 0 }) {
                 sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 25vw"
                 quality={80}
                 priority={priority}
-                className={`card-img card-img-main object-cover ${out ? 'grayscale opacity-70' : ''}`}
+                onLoad={() => setImgLoaded(true)}
+                onError={() => setImgLoaded(true)}
+                className={`card-img card-img-main object-cover transition-opacity duration-300 ${
+                  imgLoaded ? 'opacity-100' : 'opacity-0'
+                } ${out ? 'grayscale opacity-70' : ''}`}
               />
               {image2 && (
                 <Image

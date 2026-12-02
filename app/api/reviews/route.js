@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/mongodb';
 import Review from '@/models/Review';
 import Order from '@/models/Order';
-import { getAdminFromRequest } from '@/lib/apiAuth';
+import { getAdminFromRequest } from '@/lib/auth';
 import { getCustomerFromRequest, normalizePhone10 } from '@/lib/customerAuth';
 import {
   APPROVED_REVIEW_FILTER,

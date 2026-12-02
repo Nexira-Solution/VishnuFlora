@@ -82,8 +82,8 @@ export const PUT = requireAdmin(async (req) => {
   const body = await req.json();
   if ('stateShipping' in body) body.stateShipping = sanitizeStateShipping(body.stateShipping);
   if ('liveStreams' in body) body.liveStreams = sanitizeLiveStreams(body.liveStreams);
-  if ('shopLinks' in body) body.shopLinks = sanitizeFooterLinks(body.shopLinks, 3);
-  if ('helpLinks' in body) body.helpLinks = sanitizeFooterLinks(body.helpLinks, 6);
+  if ('shopLinks' in body) body.shopLinks = sanitizeFooterLinks(body.shopLinks, 12);
+  if ('helpLinks' in body) body.helpLinks = sanitizeFooterLinks(body.helpLinks, 12);
   if ('mapUrl' in body) body.mapUrl = sanitizeSafeExternalUrl(body.mapUrl);
   if ('facebook' in body) body.facebook = sanitizeSafeExternalUrl(body.facebook);
   if ('youtube' in body) body.youtube = sanitizeSafeExternalUrl(body.youtube);

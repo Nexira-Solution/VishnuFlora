@@ -2,21 +2,41 @@
 
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Plus, Trash2, X, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Loader2 } from 'lucide-react';
 
 const emptyForm = { code: '', type: 'percent', value: '', minOrderValue: '', maxDiscount: '', expiresAt: '', usageLimit: '' };
 
+function formatDateInput(val) {
+  if (!val) return '';
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+}
+
 export default function AdminCouponsPage() {
   const [coupons, setCoupons] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null);
   const [errors, setErrors] = useState({});
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function load() {
-    const res = await fetch('/api/coupons');
-    const data = await res.json();
-    setCoupons(data.coupons || []);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/coupons');
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Could not load coupons');
+        return;
+      }
+      setCoupons(data.coupons || []);
+    } catch {
+      toast.error('Could not load coupons');
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => { load(); }, []);
 
@@ -33,11 +53,34 @@ export default function AdminCouponsPage() {
     if (!form.value || Number(form.value) <= 0) e.value = 'Enter a discount value greater than 0';
     if (form.type === 'percent' && Number(form.value) > 100) e.value = 'Percentage cannot exceed 100';
 
-    if (form.expiresAt && new Date(form.expiresAt) < new Date(new Date().toDateString())) {
+    if (form.expiresAt && !editingId && new Date(form.expiresAt) < new Date(new Date().toDateString())) {
       e.expiresAt = 'Expiry date is in the past';
     }
     setErrors(e);
     return Object.keys(e).length === 0;
+  }
+
+  function openNew() {
+    setEditingId(null);
+    setForm(emptyForm);
+    setErrors({});
+    setShowForm(true);
+  }
+
+  function startEdit(c) {
+    setEditingId(c._id);
+    setForm({
+      code: c.code || '',
+      type: c.type || 'percent',
+      value: c.value ?? '',
+      minOrderValue: c.minOrderValue || '',
+      maxDiscount: c.maxDiscount || '',
+      expiresAt: formatDateInput(c.expiresAt),
+      usageLimit: c.usageLimit || '',
+    });
+    setErrors({});
+    setShowForm(true);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function submit(e) {
@@ -55,16 +98,16 @@ export default function AdminCouponsPage() {
       expiresAt: form.expiresAt || null
     };
     try {
-      const res = await fetch('/api/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const url = editingId ? `/api/coupons/${editingId}` : '/api/coupons';
+      const method = editingId ? 'PUT' : 'POST';
+      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await res.json();
       if (res.ok) {
-        toast.success(`Coupon "${payload.code}" created`);
-        setShowForm(false);
-        setForm(emptyForm);
-        setErrors({});
+        toast.success(editingId ? `Coupon "${payload.code}" updated` : `Coupon "${payload.code}" created`);
+        closeForm();
         load();
       } else {
-        toast.error(data.error || 'Could not create coupon');
+        toast.error(data.error || (editingId ? 'Could not update coupon' : 'Could not create coupon'));
       }
     } catch {
       toast.error('Network error — please try again');
@@ -75,20 +118,43 @@ export default function AdminCouponsPage() {
 
   function closeForm() {
     setShowForm(false);
+    setEditingId(null);
     setForm(emptyForm);
     setErrors({});
   }
 
   async function toggleActive(c) {
-    await fetch(`/api/coupons/${c._id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isActive: !c.isActive }) });
-    load();
+    try {
+      const res = await fetch(`/api/coupons/${c._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: !c.isActive }),
+      });
+      if (!res.ok) {
+        toast.error('Could not update coupon status');
+        return;
+      }
+      toast.success(c.isActive ? `Coupon "${c.code}" paused` : `Coupon "${c.code}" activated`);
+      load();
+    } catch {
+      toast.error('Network error');
+    }
   }
 
   async function remove(id, code) {
     if (!confirm(`Delete coupon "${code}"? This cannot be undone.`)) return;
-    await fetch(`/api/coupons/${id}`, { method: 'DELETE' });
-    toast.success('Coupon deleted');
-    load();
+    try {
+      const res = await fetch(`/api/coupons/${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        toast.error('Could not delete coupon');
+        return;
+      }
+      if (editingId === id) closeForm();
+      toast.success('Coupon deleted');
+      load();
+    } catch {
+      toast.error('Network error');
+    }
   }
 
   const previewText = form.value
@@ -101,7 +167,7 @@ export default function AdminCouponsPage() {
     <div>
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-display text-2xl font-bold text-brand-magenta">Coupons</h1>
-        <button onClick={() => setShowForm(true)} className="btn-primary flex items-center gap-1 text-sm">
+        <button onClick={openNew} className="btn-primary flex items-center gap-1 text-sm">
           <Plus size={16} /> Add Coupon
         </button>
       </div>
@@ -109,7 +175,7 @@ export default function AdminCouponsPage() {
       {showForm && (
         <form onSubmit={submit} className="card-soft p-5 mb-6 grid sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2 flex justify-between items-center">
-            <h2 className="font-semibold text-lg">New Coupon</h2>
+            <h2 className="font-semibold text-lg">{editingId ? 'Edit Coupon' : 'New Coupon'}</h2>
             <button type="button" onClick={closeForm} className="text-brand-ink/50 hover:text-brand-ink">
               <X size={18} />
             </button>
@@ -222,7 +288,9 @@ export default function AdminCouponsPage() {
           <div className="sm:col-span-2 flex gap-2">
             <button type="submit" disabled={submitting} className="btn-primary text-sm flex items-center gap-2 disabled:opacity-60">
               {submitting && <Loader2 size={14} className="animate-spin" />}
-              {submitting ? 'Creating…' : 'Create Coupon'}
+              {submitting
+                ? (editingId ? 'Saving…' : 'Creating…')
+                : (editingId ? 'Save Changes' : 'Create Coupon')}
             </button>
             <button type="button" onClick={closeForm} className="text-sm px-4 py-2 rounded-lg border border-gray-300 text-brand-ink/70 hover:bg-gray-50">
               Cancel
@@ -235,23 +303,59 @@ export default function AdminCouponsPage() {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left border-b border-brand-ink/10 text-brand-ink/50">
-              <th className="p-3">Code</th><th className="p-3">Discount</th><th className="p-3">Used</th><th className="p-3">Expires</th><th className="p-3">Status</th><th className="p-3"></th>
+              <th className="p-3">Code</th>
+              <th className="p-3">Discount</th>
+              <th className="p-3">Used</th>
+              <th className="p-3">Expires</th>
+              <th className="p-3">Status</th>
+              <th className="p-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
             {coupons.map((c) => (
               <tr key={c._id} className="border-b border-brand-ink/5">
                 <td className="p-3 font-medium">{c.code}</td>
-                <td className="p-3">{c.type === 'percent' ? `${c.value}%` : `₹${c.value}`}</td>
+                <td className="p-3">
+                  <div>{c.type === 'percent' ? `${c.value}%` : `₹${c.value}`}</div>
+                  {(c.minOrderValue > 0 || (c.type === 'percent' && c.maxDiscount > 0)) && (
+                    <div className="text-[11px] text-brand-ink/50">
+                      {c.minOrderValue > 0 ? `Min ₹${c.minOrderValue}` : ''}
+                      {c.minOrderValue > 0 && c.type === 'percent' && c.maxDiscount > 0 ? ' · ' : ''}
+                      {c.type === 'percent' && c.maxDiscount > 0 ? `Cap ₹${c.maxDiscount}` : ''}
+                    </div>
+                  )}
+                </td>
                 <td className="p-3">{c.usedCount}{c.usageLimit ? `/${c.usageLimit}` : ''}</td>
                 <td className="p-3">{c.expiresAt ? new Date(c.expiresAt).toLocaleDateString('en-IN') : 'Never'}</td>
-                <td className="p-3"><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={c.isActive} onChange={() => toggleActive(c)} /> Active</label></td>
-                <td className="p-3"><button onClick={() => remove(c._id, c.code)} className="text-brand-magenta"><Trash2 size={16} /></button></td>
+                <td className="p-3"><label className="flex items-center gap-1 text-xs cursor-pointer"><input type="checkbox" checked={c.isActive} onChange={() => toggleActive(c)} /> Active</label></td>
+                <td className="p-3">
+                  <div className="flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(c)}
+                      title="Edit coupon"
+                      aria-label={`Edit coupon ${c.code}`}
+                      className="text-brand-ink/70 hover:text-brand-magenta transition-colors"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => remove(c._id, c.code)}
+                      title="Delete coupon"
+                      aria-label={`Delete coupon ${c.code}`}
+                      className="text-brand-magenta hover:opacity-75 transition-opacity"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {coupons.length === 0 && <p className="text-center text-brand-ink/40 py-10">No coupons yet.</p>}
+        {loading && <p className="text-center text-brand-ink/40 py-10">Loading coupons...</p>}
+        {!loading && coupons.length === 0 && <p className="text-center text-brand-ink/40 py-10">No coupons yet.</p>}
       </div>
     </div>
   );

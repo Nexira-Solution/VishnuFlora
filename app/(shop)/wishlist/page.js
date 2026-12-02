@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { Heart } from 'lucide-react';
 import { useWishlist } from '@/components/WhishlistContext';
 import ProductCard from '@/components/ProductCard';
+import { ProductGridSkeleton } from '@/components/Skeletons';
 
 // Theme: #D6336C (royal purple), #FFB627 (gold), #FFF9F4 (ivory), #2A1620 (deep plum), #FAD1DE (lavender)
 const INK = '#2A1620';          // primary text
 const INK_SOFT = '#7B6470';     // muted text (derived plum-gray)
 const PEACH = '#FFB627';        // accent (gold) - empty-state icon, primary button
-const PEACH_WASH = '#FFEEF3';   // light lavender tint (loading placeholders)
 const PAPER = '#FFF9F4';        // page background (ivory)
 export default function WishlistPage() {
   const { wishlist, reconcileWishlist } = useWishlist();
@@ -68,11 +68,10 @@ export default function WishlistPage() {
       </div>
 
       {loading && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="aspect-[3/4]" style={{ background: PEACH_WASH, borderRadius: '4px' }} />
-          ))}
-        </div>
+        <ProductGridSkeleton
+          count={8}
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10"
+        />
       )}
 
       {!loading && products.length === 0 && (

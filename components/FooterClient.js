@@ -92,7 +92,6 @@ export default function FooterClient({ initialSettings = null }) {
       ? s.shopLinks
           .filter((l) => l && l.enabled !== false && l.label && sanitizeInternalRoute(l.route))
           .map((l) => ({ label: String(l.label).trim(), route: sanitizeInternalRoute(l.route) }))
-          .slice(0, 3)
       : [];
     const shopLinks = configuredShop.length > 0 ? configuredShop : DEFAULT_SHOP_LINKS;
 

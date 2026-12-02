@@ -10,7 +10,6 @@ import {
   Menu,
   X,
   Phone,
-  MapPin,
   PackageSearch,
   ArrowRight,
   Loader2,
@@ -26,9 +25,9 @@ const SCROLL_DELTA_TOLERANCE = 5;
 
 const NAV_LINKS = [
   {
-    label: 'Bouquets',
-    href: '/bouquets',
-    matchPaths: ['/bouquets', '/products'],
+    label: 'All Products',
+    href: '/products',
+    matchPaths: ['/products', '/bouquets'],
   },
   {
     label: 'Combo Offers',
@@ -85,13 +84,6 @@ export default function Navbar({ settings = {} }) {
       ? '/logo-transparent.png'
       : rawLogo;
   const wish = wishlist?.length || 0;
-  const topBarWelcome =
-    settings.topBarMessage ||
-    settings.deliveryNote ||
-    `${name} — Fresh blooms & gifts, crafted for you`;
-  const locationText = settings.address || '';
-  const mapHref =
-    settings.mapUrl && /^https?:\/\//i.test(settings.mapUrl) ? settings.mapUrl : '';
 
   const closeOverlays = useCallback((clearQuery = true) => {
     setSearchOpen(false);
@@ -308,45 +300,6 @@ export default function Navbar({ settings = {} }) {
           hidden ? 'pointer-events-none' : ''
         }`}
       >
-        {/* Top black announcement bar */}
-        <div className="hidden bg-flora-ink text-[12px] text-white/90 sm:block">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5">
-            <span className="truncate font-medium tracking-wide">{topBarWelcome}</span>
-            <div className="flex shrink-0 items-center gap-4">
-              {locationText && (
-                mapHref ? (
-                  <a
-                    href={mapHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 text-white/85 transition hover:text-flora-marigold"
-                  >
-                    <MapPin size={12} className="shrink-0 text-flora-marigold" />
-                    <span className="max-w-[260px] truncate lg:max-w-[380px]">
-                      {locationText}
-                    </span>
-                  </a>
-                ) : (
-                  <span className="flex items-center gap-1.5 text-white/85">
-                    <MapPin size={12} className="shrink-0 text-flora-marigold" />
-                    <span className="max-w-[260px] truncate lg:max-w-[380px]">
-                      {locationText}
-                    </span>
-                  </span>
-                )
-              )}
-              {settings.phone && (
-                <a
-                  href={`tel:+91${String(settings.phone).replace(/\D/g, '').slice(-10)}`}
-                  className="flex shrink-0 items-center gap-1.5 font-medium hover:text-flora-marigold"
-                >
-                  <Phone size={12} className="shrink-0 text-flora-marigold" /> {settings.phone}
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-
         {/* Pink coupon marquee bar */}
         <CouponMarquee settings={settings} />
 

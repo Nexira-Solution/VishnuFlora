@@ -495,3 +495,36 @@ textarea {
     opacity: 1 !important;
   }
 }
+
+/* Prevent rectangular browser focus outline on clipped hexagonal category tiles */
+.hex-tile-link,
+.hex-tile-link:focus,
+.hex-tile-link:focus-visible,
+.hex-tile-link:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Soft floral skeleton shimmer */
+@keyframes floraShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.flora-shimmer {
+  background: linear-gradient(
+    90deg,
+    #F9EBF0 0%,
+    #FFF5F8 45%,
+    #F9EBF0 90%
+  );
+  background-size: 200% 100%;
+  animation: floraShimmer 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flora-shimmer {
+    animation: none;
+    background: #F9EBF0;
+  }
+}

@@ -86,7 +86,7 @@ export default async function HomePage() {
           <SectionHeading eyebrow={bestsellers.length >= 4 ? 'Loved by Chennai' : 'Fresh in'} title={bestsellers.length >= 4 ? 'Our' : 'Latest'} accent={bestsellers.length >= 4 ? 'bestsellers' : 'bouquets'} />
           <ProductRail products={showcase.map((p) => toCardProduct(p))} />
           <div className="mt-10 text-center">
-            <Link href="/products" className="btn-outline inline-block">Explore all Flowers</Link>
+            <Link href="/products" className="btn-outline inline-block">Explore all Products</Link>
           </div>
         </section>
       )}
@@ -141,8 +141,8 @@ export default async function HomePage() {
         </section>
       )}
 
+      <ReelsSection reels={reels} instagram={settings.instagram} />
       <ReviewSection reviews={reviews} />
-      <ReelsSection reels={reels} />
 
       {/* ───────── Visit us ───────── */}
       <section className="mx-auto max-w-7xl px-4 pt-24 sm:pt-32">

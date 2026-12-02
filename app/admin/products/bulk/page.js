@@ -16,25 +16,25 @@ export default function BulkAddProductsPage() {
   const [category, setCategory] = useState('');
   const [categorySizes, setCategorySizes] = useState([]);
 
-  const [skuPrefix, setSkuPrefix] = useState(''); // short code used to build SKUs, e.g. "MT" -> MT001
+  const [skuPrefix, setSkuPrefix] = useState(''); // short code used to build SKUs, e.g. "RS" -> RS001
   const [description, setDescription] = useState('');
-  const [fabric, setFabric] = useState('');
-  const [weight, setWeight] = useState(''); // grams, one piece — applied to every product in the batch
+  const [fabric, setFabric] = useState(''); // stored as "fabric" in the database; shown as Flower Type
+  const [weight, setWeight] = useState(''); // grams, one bouquet — applied to every product in the batch
   const [price, setPrice] = useState('');
   const [compareAtPrice, setCompareAtPrice] = useState('');
-  const [stockBySize, setStockBySize] = useState({}); // { S: 10, M: 10, ... }
-  const [priceBySize, setPriceBySize] = useState({}); // { S: '', M: '1299', ... } blank = use default price
+  const [stockBySize, setStockBySize] = useState({}); // { Small: 10, Medium: 10, ... }
+  const [priceBySize, setPriceBySize] = useState({}); // { Small: '', Medium: '1299', ... } blank = use default price
 
   // Stock type for size categories: 'size' = stock per size, 'common' = one shared pool per product
   const [stockMode, setStockMode] = useState('size');
   const [commonStock, setCommonStock] = useState('');
-  const [commonSizes, setCommonSizes] = useState({}); // { S: true, M: true, ... } sizes offered in common mode
+  const [commonSizes, setCommonSizes] = useState({}); // { Small: true, Medium: true, ... } sizes offered in common mode
 
   // For categories WITHOUT sizes: one stock / price for every product
   const [noSizeStock, setNoSizeStock] = useState('');
   const [noSizePrice, setNoSizePrice] = useState('');
 
-  // Applies to every product created in this batch
+  // Applies to every product created in this batch (stored as isReadyToShip; shown as Same-Day Delivery)
   const [isReadyToShip, setIsReadyToShip] = useState(false);
 
   // Discount for every product in this batch (shown in the Discounts section only)
@@ -47,9 +47,6 @@ export default function BulkAddProductsPage() {
   // Free shipping for every product in this batch: 'off' | 'all' | 'states'
   const [shipMode, setShipMode] = useState('off');
   const [freeStates, setFreeStates] = useState([]);
-
-  const [sleeveOptions, setSleeveOptions] = useState([]);
-  const [zipOptions, setZipOptions] = useState([]);
 
   const [sizeChart, setSizeChart] = useState([]);
   const [sizeChartUploading, setSizeChartUploading] = useState(false);
@@ -99,14 +96,6 @@ export default function BulkAddProductsPage() {
     setNoSizePrice('');
   }, [category, categories]);
 
-  function toggleSleeveOption(opt) {
-    setSleeveOptions((prev) => (prev.includes(opt) ? prev.filter((o) => o !== opt) : [...prev, opt]));
-  }
-
-  function toggleZipOption(opt) {
-    setZipOptions((prev) => (prev.includes(opt) ? prev.filter((o) => o !== opt) : [...prev, opt]));
-  }
-
   function toggleFreeState(st) {
     setFreeStates((prev) => (prev.includes(st) ? prev.filter((s) => s !== st) : [...prev, st]));
   }
@@ -125,7 +114,7 @@ export default function BulkAddProductsPage() {
 
   function addManualSize() {
     const name = manualSizeName.trim().toUpperCase();
-    if (!name) return toast.error('Enter a size name (e.g. S, M, Free Size)');
+    if (!name) return toast.error('Enter a size name (e.g. Small, 12 Stems)');
     if (manualSizes.some((s) => s.size === name)) return toast.error('That size is already added');
     setManualSizes((prev) => [...prev, { size: name, stock: manualSizeStock || '0', price: manualSizePrice }]);
     setManualSizeName('');
@@ -149,9 +138,9 @@ export default function BulkAddProductsPage() {
         uploaded.push(await uploadFile(file, 'sizecharts'));
       }
       setSizeChart((prev) => [...prev, ...uploaded]);
-      toast.success(`${uploaded.length} size chart image${uploaded.length > 1 ? 's' : ''} uploaded`);
+      toast.success(`${uploaded.length} size guide image${uploaded.length > 1 ? 's' : ''} uploaded`);
     } catch (err) {
-      toast.error(err.message || 'Failed to upload size chart');
+      toast.error(err.message || 'Failed to upload size guide');
     } finally {
       setSizeChartUploading(false);
       e.target.value = '';
@@ -184,7 +173,7 @@ export default function BulkAddProductsPage() {
     setResult(null);
 
     if (!category) return toast.error('Select a category');
-    if (!skuPrefix.trim()) return toast.error('Enter a SKU code (e.g. MT)');
+    if (!skuPrefix.trim()) return toast.error('Enter a SKU code (e.g. RS)');
     if (!price || Number(price) <= 0) return toast.error('Enter a valid price');
     if (files.length === 0) return toast.error('Add at least one image');
     if (shipMode === 'states' && freeStates.length === 0) {
@@ -290,8 +279,9 @@ export default function BulkAddProductsPage() {
           images: imageUrls,
           isReadyToShip,
           sizeChart: hasSizes ? sizeChart : [],
-          sleeveOptions,
-          zipOptions,
+          // Legacy clothing fields: not used for flowers, sent empty for the API
+          sleeveOptions: [],
+          zipOptions: [],
           freeShipping: shipMode === 'all',
           freeShippingStates: shipMode === 'states' ? freeStates : [],
           // Same discount for every product in the batch. Dates go as ISO (UTC)
@@ -334,9 +324,9 @@ export default function BulkAddProductsPage() {
     <div className="max-w-3xl">
       <h1 className="font-display text-2xl font-bold text-brand-magenta mb-1">Bulk Add Products</h1>
       <p className="text-sm text-brand-ink/50 mb-6">
-        One category, description, and fabric applied to every product. Each image you upload becomes
+        One category, description, and flower type applied to every product. Each image you upload becomes
         its own product — titles are generated automatically from the category, and SKUs from the code below.
-        Pant/Shawl add-on options can be set afterward from each product's own edit page.
+        Vase/gift add-on options can be set afterward from each product's own edit page.
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -368,12 +358,12 @@ export default function BulkAddProductsPage() {
             <input
               value={skuPrefix}
               onChange={(e) => setSkuPrefix(e.target.value)}
-              placeholder="e.g. MT"
+              placeholder="e.g. RS"
               className="w-full px-3 py-2 text-sm rounded-lg border border-brand-ink/10 outline-none"
               required
             />
             <p className="text-xs text-brand-ink/40 mt-1">
-              SKUs auto-generate as {skuPrefix ? skuPrefix.toUpperCase() : 'MT'}001, {skuPrefix ? skuPrefix.toUpperCase() : 'MT'}002...
+              SKUs auto-generate as {skuPrefix ? skuPrefix.toUpperCase() : 'RS'}001, {skuPrefix ? skuPrefix.toUpperCase() : 'RS'}002...
             </p>
           </div>
         </div>
@@ -493,15 +483,16 @@ export default function BulkAddProductsPage() {
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Fabric</label>
+            <label className="block text-sm font-medium mb-1">Flower Type</label>
             <input
               value={fabric}
               onChange={(e) => setFabric(e.target.value)}
+              placeholder="e.g. Roses, Lilies"
               className="w-full px-3 py-2 text-sm rounded-lg border border-brand-ink/10 outline-none"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Weight in grams (one piece)</label>
+            <label className="block text-sm font-medium mb-1">Weight in grams (one bouquet)</label>
             <input
               type="number"
               min="0"
@@ -514,46 +505,11 @@ export default function BulkAddProductsPage() {
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-2">Sleeve Type Options (optional)</label>
-            <div className="flex flex-wrap gap-3">
-              {['Full Sleeve', 'Half Sleeve', 'Elbow Sleeve', 'Sleeveless'].map((opt) => (
-                <label key={opt} className="flex items-center gap-1.5 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={sleeveOptions.includes(opt)}
-                    onChange={() => toggleSleeveOption(opt)}
-                    className="w-4 h-4"
-                  />
-                  {opt}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">Zip Type Options (optional)</label>
-            <div className="flex flex-wrap gap-3">
-              {['With Zip', 'Without Zip'].map((opt) => (
-                <label key={opt} className="flex items-center gap-1.5 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={zipOptions.includes(opt)}
-                    onChange={() => toggleZipOption(opt)}
-                    className="w-4 h-4"
-                  />
-                  {opt}
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Size chart — optional, shared across every product in this batch (size categories only) */}
+        {/* Size guide — optional, shared across every product in this batch (size categories only) */}
         {hasSizes && (
           <div>
             <label className="block text-sm font-medium mb-1">
-              Size chart images (optional — applied to every product in this batch; falls back to the category's size chart if left empty)
+              Size guide images (optional — applied to every product in this batch; falls back to the category's size guide if left empty)
             </label>
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
               {sizeChart.map((url, idx) => (
@@ -643,7 +599,7 @@ export default function BulkAddProductsPage() {
           </p>
         </div>
 
-        {/* Ready to ship — applies to every product created in this batch */}
+        {/* Same-day delivery — applies to every product created in this batch */}
         <label className="flex items-center gap-2 text-sm cursor-pointer w-fit">
           <input
             type="checkbox"
@@ -651,7 +607,7 @@ export default function BulkAddProductsPage() {
             onChange={(e) => setIsReadyToShip(e.target.checked)}
             className="w-4 h-4"
           />
-          Mark all products in this batch as "Ready to Ship"
+          Mark all products in this batch as "Same-Day Delivery"
         </label>
 
         {/* Category WITHOUT sizes: a single stock / price for every product */}
@@ -735,8 +691,8 @@ export default function BulkAddProductsPage() {
           <div>
             <label className="block text-sm font-medium mb-1">
               {isCommonMode
-                ? 'Sizes offered & price (applies to every product)'
-                : 'Stock & price per size (applies to every product)'}
+                ? 'Bouquet sizes offered & price (applies to every product)'
+                : 'Stock & price per bouquet size (applies to every product)'}
             </label>
             <p className="text-xs text-brand-ink/40 mb-2">
               {isCommonMode
@@ -797,7 +753,7 @@ export default function BulkAddProductsPage() {
                 <input
                   value={manualSizeName}
                   onChange={(e) => setManualSizeName(e.target.value)}
-                  placeholder="e.g. S, Free Size"
+                  placeholder="e.g. Small, 12 Stems"
                   className="w-32 px-2 py-1.5 text-sm rounded-lg border border-brand-ink/10 outline-none"
                 />
               </div>

@@ -12,14 +12,14 @@ import { applyDiscount } from '@/lib/discount';
 import { formatINR } from '@/lib/utils';
 import { NO_SIZE } from '@/lib/noSize';
 
-// Design tokens: same royal purple / gold / ivory system as the rest of the site.
+// Design tokens: same rose pink / gold / ivory system as the rest of the site.
 // Palette: #D6336C #FFB627 #FFF9F4 #2A1620 #FAD1DE
-const INK = '#2A1620';          // deep purple for text
-const INK_SOFT = '#7B6470';     // muted purple-grey for labels and hints
-const PURPLE = '#D6336C';       // royal purple: headings, focus, outlines, checkboxes
+const INK = '#2A1620';          // deep plum for text
+const INK_SOFT = '#7B6470';     // muted plum-grey for labels and hints
+const PURPLE = '#D6336C';       // rose pink: headings, focus, outlines, checkboxes
 const GOLD = '#FFB627';         // primary submit button
-const WASH = '#FFEEF3';         // light lavender tint for upload tiles
-const LINE = '#FAD1DE';         // soft lavender borders
+const WASH = '#FFEEF3';         // light blush tint for upload tiles
+const LINE = '#FAD1DE';         // soft blush borders
 const PAPER = '#FFF9F4';        // ivory background
 const DISABLED_BG = '#EEE2F2';  // read-only / disabled field fill
 
@@ -82,33 +82,13 @@ function normalizeDiscount(d) {
   };
 }
 
-// Admin-defined option groups. Old products only have the fixed sleeve / zip
-// checkboxes, so convert those into groups the first time they are opened
-// (nothing is lost; saving stores them as optionGroups).
+// Admin-defined option groups (e.g. Card Message, Wrapping Style).
 function buildInitialOptionGroups(p) {
-  if (p.optionGroups?.length) {
-    return p.optionGroups.map((g) => ({
-      name: g.name,
-      required: g.required !== false,
-      choices: (g.choices || []).map((c) => ({ label: c.label, price: c.price || '' })),
-    }));
-  }
-  const groups = [];
-  if (p.sleeveOptions?.length) {
-    groups.push({
-      name: 'Sleeve Type',
-      required: true,
-      choices: p.sleeveOptions.map((label) => ({ label, price: '' })),
-    });
-  }
-  if (p.zipOptions?.length) {
-    groups.push({
-      name: 'Zip Type',
-      required: true,
-      choices: p.zipOptions.map((label) => ({ label, price: '' })),
-    });
-  }
-  return groups;
+  return (p.optionGroups || []).map((g) => ({
+    name: g.name,
+    required: g.required !== false,
+    choices: (g.choices || []).map((c) => ({ label: c.label, price: c.price || '' })),
+  }));
 }
 
 // Shared input style
@@ -221,7 +201,7 @@ function ImageSlot({ value, onChange, onRemove, showRemove }) {
   );
 }
 
-// Reusable editor for a list of named add-on options (pants / shawls).
+// Reusable editor for a list of named add-on options (vases / gifts).
 // Each option gets its own image, extra price (added on top of the
 // variant price when a customer picks it), stock, and optional SKU.
 function AddonOptionsEditor({ title, options, onAdd, onUpdate, onRemove }) {
@@ -264,7 +244,7 @@ function AddonOptionsEditor({ title, options, onAdd, onUpdate, onRemove }) {
           />
           <div className="grid sm:grid-cols-4 gap-2 flex-1">
             <input
-              placeholder="Name (e.g. Cotton Palazzo)"
+              placeholder="Name (e.g. Glass Vase, Greeting Card)"
               style={{ ...inputStyle, marginTop: 0 }}
               value={opt.name}
               onChange={(e) => onUpdate(idx, 'name', e.target.value)}
@@ -434,7 +414,7 @@ export default function ProductForm({ initial, productId }) {
   function addVariant() { setForm((f) => ({ ...f, variants: [...f.variants, emptyVariant()] })); }
   function removeVariant(idx) { setForm((f) => ({ ...f, variants: f.variants.filter((_, i) => i !== idx) })); }
 
-  // Pant / Shawl option list handlers: same shape, different field name.
+  // Vase / Gift option list handlers: same shape, different field name.
   function addAddonOption(field) {
     setForm((f) => ({ ...f, [field]: [...(f[field] || []), emptyAddonOption()] }));
   }
@@ -449,7 +429,7 @@ export default function ProductForm({ initial, productId }) {
     setForm((f) => ({ ...f, [field]: (f[field] || []).filter((_, i) => i !== idx) }));
   }
 
-  // Size chart: supports multiple images. Selecting several files at once
+  // Size guide: supports multiple images. Selecting several files at once
   // uploads each in turn and appends every resulting URL to the array.
   async function handleSizeChartFilesChange(e) {
     const files = Array.from(e.target.files || []);
@@ -463,7 +443,7 @@ export default function ProductForm({ initial, productId }) {
         uploaded.push(await uploadFile(file, 'sizecharts'));
       }
       setForm((f) => ({ ...f, sizeChart: [...(f.sizeChart || []), ...uploaded] }));
-      toast.success(`${uploaded.length} size chart image${uploaded.length > 1 ? 's' : ''} uploaded`);
+      toast.success(`${uploaded.length} size guide image${uploaded.length > 1 ? 's' : ''} uploaded`);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -567,8 +547,7 @@ export default function ProductForm({ initial, productId }) {
       ...form,
       weight: Math.max(0, Number(form.weight) || 0), // grams, manual entry
       sizeChart: form.sizeChart || [],
-      // Sleeve / zip are now regular option groups; clear the legacy fields so
-      // the product page doesn't show them twice.
+      // Legacy sleeve / zip fields are cleared; customizations now live in optionGroups.
       sleeveOptions: [],
       zipOptions: [],
       optionGroups: groupsToSave,
@@ -704,14 +683,15 @@ export default function ProductForm({ initial, productId }) {
             </select>
             {selectedCategory && !hasSizes && (
               <p style={{ fontSize: '11px', color: INK_SOFT, fontFamily: 'var(--font-body), Arial, sans-serif', marginTop: '4px' }}>
-                This category has no sizes: just enter one stock / price per variant below.
+                This category has no sizes (e.g. single stems, vases): just enter one stock / price per variant below.
               </p>
             )}
           </div>
           <div>
-            <label style={labelStyle}>Fabric</label>
+            <label style={labelStyle}>Flower Type</label>
             <input
               style={inputStyle}
+              placeholder="e.g. Roses, Lilies, Mixed"
               value={form.fabric}
               onChange={(e) => update('fabric', e.target.value)}
               onFocus={(e) => (e.target.style.borderColor = PURPLE)}
@@ -734,7 +714,7 @@ export default function ProductForm({ initial, productId }) {
               type="number"
               min="0"
               step="1"
-              placeholder="e.g. 450 (weight of one piece)"
+              placeholder="e.g. 450 (weight of one bouquet)"
               style={inputStyle}
               value={form.weight ?? ''}
               onChange={(e) => update('weight', e.target.value)}
@@ -754,13 +734,13 @@ export default function ProductForm({ initial, productId }) {
             />
           </div>
 
-          {/* Size chart: one or more images. If left empty, the storefront
-              falls back to this product's category size chart. Hidden for no-size categories. */}
+          {/* Size guide: one or more images. If left empty, the storefront
+              falls back to this product's category size guide. Hidden for no-size categories. */}
           {hasSizes && (
             <div className="sm:col-span-2">
               <label style={labelStyle}>
-                Size Chart <span style={{ fontWeight: '400', textTransform: 'none', letterSpacing: 0 }}>
-                  (optional — shown as a gallery on the product page; falls back to the category's size chart if left empty)
+                Size Guide <span style={{ fontWeight: '400', textTransform: 'none', letterSpacing: 0 }}>
+                  (optional — shown as a gallery on the product page; falls back to the category's size guide if left empty)
                 </span>
               </label>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 mt-2">
@@ -772,7 +752,7 @@ export default function ProductForm({ initial, productId }) {
                       onClick={() => removeSizeChartImage(idx)}
                       className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center"
                       style={{ background: 'rgba(42,22,32,0.7)', color: PAPER }}
-                      aria-label="Remove size chart image"
+                      aria-label="Remove size guide image"
                     >
                       <X size={12} />
                     </button>
@@ -793,7 +773,7 @@ export default function ProductForm({ initial, productId }) {
             </div>
           )}
 
-          {/* Customization options: admin-defined types (e.g. Sleeve Type, Zip Type)
+          {/* Customization options: admin-defined types (e.g. Card Message, Wrapping Style)
               with choices (sub-types) and an optional extra price per choice. */}
           <div className="sm:col-span-2">
             <OptionGroupsEditor
@@ -867,7 +847,7 @@ export default function ProductForm({ initial, productId }) {
               ['isActiveSeller', 'Active Seller'],
               ['isFeatured', 'Featured'],
               ['isActive', 'Active (visible on site)'],
-              ['isReadyToShip', 'Ready to Ship'],
+              ['isReadyToShip', 'Same-Day Delivery'],
             ].map(([key, label]) => (
               <label
                 key={key}
@@ -942,7 +922,7 @@ export default function ProductForm({ initial, productId }) {
 
             <div className="grid sm:grid-cols-4 gap-3 mb-3">
               <input
-                placeholder="Color name (e.g. Green)"
+                placeholder="Colour (e.g. Red)"
                 style={inputStyle}
                 value={v.color}
                 onChange={(e) => updateVariant(vIdx, 'color', e.target.value)}
@@ -1032,7 +1012,7 @@ export default function ProductForm({ initial, productId }) {
                     <input
                       type="number"
                       min="0"
-                      placeholder="e.g. 50 (total pieces for this colour)"
+                      placeholder="e.g. 50 (total bouquets for this colour)"
                       style={{ ...inputStyle, maxWidth: '260px' }}
                       value={v.commonStock ?? ''}
                       onChange={(e) => updateVariant(vIdx, 'commonStock', e.target.value)}
@@ -1047,7 +1027,7 @@ export default function ProductForm({ initial, productId }) {
                 )}
 
                 <p style={{ fontSize: '12px', color: INK_SOFT, fontFamily: 'var(--font-body), Arial, sans-serif', fontWeight: '500', marginBottom: '2px' }}>
-                  {isCommonMode ? 'Sizes & Price' : 'Sizes, Stock & Price'}
+                  {isCommonMode ? 'Sizes & Price' : 'Bouquet Sizes, Stock & Price'}
                 </p>
                 <p style={{ fontSize: '11px', color: INK_SOFT, fontFamily: 'var(--font-body), Arial, sans-serif', marginBottom: '8px' }}>
                   Leave a size's price blank to use the default price above. Customers see each size's price on the product page.
@@ -1055,7 +1035,7 @@ export default function ProductForm({ initial, productId }) {
                 {v.sizes.map((s, sIdx) => (
                   <div key={sIdx} className="flex flex-wrap gap-2 mb-2 items-center">
                     <input
-                      placeholder="Size (e.g. M, 38, Free Size)"
+                      placeholder="Size (e.g. Small, Medium, 12 Stems)"
                       style={{ ...inputStyle, width: '140px', marginTop: 0 }}
                       value={s.size}
                       onChange={(e) => updateSize(vIdx, sIdx, 'size', e.target.value)}
@@ -1239,25 +1219,25 @@ export default function ProductForm({ initial, productId }) {
               </p>
             )}
             <p style={{ fontSize: '11px', color: INK_SOFT, fontFamily: 'var(--font-body), Arial, sans-serif', marginTop: '6px' }}>
-              The discount applies to the size/variant price only. Pant, shawl and customization extras are charged in full.
+              The discount applies to the size/variant price only. Vase, gift and customization extras are charged in full.
               Leave start and end empty to run it until you switch it off.
             </p>
           </>
         )}
       </div>
 
-      {/* Pant Options: optional, product-level, admin can add any number */}
+      {/* Vase Options: optional, product-level, admin can add any number */}
       <AddonOptionsEditor
-        title="Pant Options"
+        title="Vase Options"
         options={form.pantOptions}
         onAdd={() => addAddonOption('pantOptions')}
         onUpdate={(idx, key, value) => updateAddonOption('pantOptions', idx, key, value)}
         onRemove={(idx) => removeAddonOption('pantOptions', idx)}
       />
 
-      {/* Shawl Options: optional, product-level, admin can add any number */}
+      {/* Gift Add-ons: optional, product-level, admin can add any number */}
       <AddonOptionsEditor
-        title="Shawl Options"
+        title="Gift Add-ons"
         options={form.shawlOptions}
         onAdd={() => addAddonOption('shawlOptions')}
         onUpdate={(idx, key, value) => updateAddonOption('shawlOptions', idx, key, value)}

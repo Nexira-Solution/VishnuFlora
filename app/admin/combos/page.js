@@ -5,13 +5,14 @@ import toast from 'react-hot-toast';
 import { Plus, Trash2, X, Upload, Loader2, Pencil } from 'lucide-react';
 import ColorPackFields from '@/components/admin/ColorPackFields';
 import { INDIAN_STATES } from '@/lib/indianStates';
+import { uploadFile } from '@/lib/uploadFile';
 
 const emptyForm = {
   type: 'multi-product',
   name: '', images: [], description: '',
   comboPrice: '', originalPrice: '', piecesPerCombo: '', productIds: [],
   weight: '',       // grams — total weight of ONE multi-product combo
-  pieceWeight: '',  // grams — weight of ONE piece in a color pack
+  pieceWeight: '',  // grams — weight of ONE item in a colour pack
   freeShipping: false,      // free shipping in every state
   freeShippingStates: [],   // free shipping only to these states
   baseProduct: '', colors: [], packOptions: [], sizeChart: [],
@@ -97,12 +98,8 @@ export default function AdminCombosPage() {
     try {
       const uploaded = [];
       for (const file of files) {
-        const fd = new FormData();
-        fd.append('file', file);
-        const res = await fetch('/api/upload', { method: 'POST', body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Upload failed');
-        uploaded.push(data.url);
+        // Compressed in the browser, then sent straight to Cloudflare R2 via a signed URL
+        uploaded.push(await uploadFile(file, 'products'));
       }
       setForm((f) => ({ ...f, images: [...f.images, ...uploaded] }));
       toast.success(uploaded.length > 1 ? `${uploaded.length} images uploaded` : 'Image uploaded');
@@ -138,7 +135,7 @@ export default function AdminCombosPage() {
           colors: form.colors,
           packOptions: form.packOptions,
           sizeChart: form.sizeChart,
-          // grams per piece; blank = use the base product's weight
+          // grams per item; blank = use the base product's weight
           pieceWeight: Math.max(0, Number(form.pieceWeight) || 0),
           ...shippingPayload,
         }
@@ -203,7 +200,7 @@ export default function AdminCombosPage() {
                 onClick={() => setForm((f) => ({ ...f, type: t }))}
                 className={`flex-1 text-sm py-2 rounded-lg border ${form.type === t ? 'bg-brand-magenta text-white border-brand-magenta' : 'border-neutral-200 text-neutral-500'}`}
               >
-                {t === 'multi-product' ? 'Multi-Product Bundle' : 'Color Pack (single product)'}
+                {t === 'multi-product' ? 'Multi-Product Bundle' : 'Colour Pack (single product)'}
               </button>
             ))}
           </div>
@@ -241,7 +238,7 @@ export default function AdminCombosPage() {
             <p className="text-[10px] text-neutral-400 mt-1">First image is used as the cover. Drag-to-reorder isn't supported yet — remove and re-add to reorder.</p>
           </div>
 
-          <input required placeholder="Combo name (e.g. Pocket Jeggings Combo)" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <input required placeholder="Combo name (e.g. Rose & Lily Combo)" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <textarea placeholder="Description" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
 
           {form.type === 'multi-product' ? (
@@ -252,7 +249,7 @@ export default function AdminCombosPage() {
                 <input
                   type="number"
                   min="1"
-                  placeholder={`Pieces in combo (${form.productIds.length || 'auto'})`}
+                  placeholder={`Items in combo (${form.productIds.length || 'auto'})`}
                   className="border rounded-lg px-3 py-2 text-sm"
                   value={form.piecesPerCombo}
                   onChange={(e) => setForm({ ...form, piecesPerCombo: e.target.value })}
@@ -267,7 +264,7 @@ export default function AdminCombosPage() {
                 />
               </div>
               <p className="text-[10px] text-neutral-400 -mt-1">
-                Pieces in combo = total items the customer receives in ONE combo. Combo weight = total weight of ONE combo in grams, used for shipping.
+                Items in combo = total items the customer receives in ONE combo. Combo weight = total weight of ONE combo in grams, used for shipping.
                 Leave weight blank to add up the selected products' own weights.
               </p>
               {selectedWeightSum > 0 && (
@@ -297,7 +294,7 @@ export default function AdminCombosPage() {
             <>
               <ColorPackFields form={form} setForm={setForm} products={products} />
               <div>
-                <label className="block text-sm font-medium mb-1">Weight per piece (grams)</label>
+                <label className="block text-sm font-medium mb-1">Weight per item (grams)</label>
                 <input
                   type="number"
                   min="0"
@@ -307,7 +304,7 @@ export default function AdminCombosPage() {
                   onChange={(e) => setForm({ ...form, pieceWeight: e.target.value })}
                 />
                 <p className="text-[10px] text-neutral-400 mt-1">
-                  Pack weight = pieces in the pack × this value (e.g. Pack of 10 × 250 g = 2500 g).
+                  Pack weight = items in the pack × this value (e.g. Pack of 10 × 250 g = 2500 g).
                   Leave blank to use the base product's own weight.
                 </p>
               </div>
@@ -386,7 +383,7 @@ export default function AdminCombosPage() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-medium text-sm">{c.name}</p>
                   {c.type === 'color-pack' && (
-                    <span className="text-[10px] bg-pink-50 text-pink-600 px-1.5 py-0.5 rounded-full">Color Pack</span>
+                    <span className="text-[10px] bg-pink-50 text-pink-600 px-1.5 py-0.5 rounded-full">Colour Pack</span>
                   )}
                   {pieceLabel && (
                     <span className="text-[10px] bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded-full">{pieceLabel}</span>

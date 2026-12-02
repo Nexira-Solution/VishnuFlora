@@ -6,7 +6,13 @@ import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, Flower2 } from 'lucide-react';
 
 const DEFAULT_AUTOPLAY_MS = 6000;
-const TRANSITION_MS = 1000;
+const TRANSITION_MS = 800;
+
+// Mobile banner takes the exact shape of the image. These limits only guard
+// against broken or extreme sizes (width / height).
+const MIN_RATIO = 0.5;
+const MAX_RATIO = 2.4;
+const FALLBACK_RATIO = 1.5; // used only until the real image size is known
 
 function safeSlideHref(raw) {
   if (!raw || typeof raw !== 'string') return '';
@@ -15,10 +21,7 @@ function safeSlideHref(raw) {
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString();
-    }
-    return '';
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : '';
   } catch {
     return '';
   }
@@ -30,9 +33,10 @@ function normalizeSlide(s) {
     title: String(s?.title || '').trim(),
     description: String(s?.description || s?.subtitle || '').trim(),
     desktopImage: String(s?.desktopImage || s?.image || '').trim(),
+    width: Number(s?.desktopImageMeta?.width) || 0,
+    height: Number(s?.desktopImageMeta?.height) || 0,
     buttonLabel: String(s?.buttonLabel || s?.buttonText || '').trim(),
     buttonLink: safeSlideHref(s?.buttonLink || s?.link),
-    displayOrder: Number(s?.displayOrder ?? s?.sortOrder ?? 1),
     autoplayInterval: Math.min(
       30000,
       Math.max(2500, Number(s?.autoplayInterval || DEFAULT_AUTOPLAY_MS))
@@ -42,7 +46,6 @@ function normalizeSlide(s) {
   };
 }
 
-// Only the image is mandatory: drop anything without one
 function normalizeList(list) {
   return (list || []).map(normalizeSlide).filter((s) => s.desktopImage);
 }
@@ -61,15 +64,19 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
   const [inView, setInView] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
 
+  // Slide 0 mounts immediately; the next slide mounts one step ahead
   const [mountedIndices, setMountedIndices] = useState(() => new Set([0]));
-  const [loadedSlides, setLoadedSlides] = useState({});
   const [failedSlides, setFailedSlides] = useState({});
+  const [ratios, setRatios] = useState({}); // measured ratios for old slides without a saved size
 
   const sectionRef = useRef(null);
   const touchStartRef = useRef({ x: 0, y: 0, active: false });
   const interactTimerRef = useRef(null);
+  const hadInitialSlides = useRef(Boolean(initialSlides && initialSlides.length));
 
+  // Only fetch on the client if the server gave us nothing
   useEffect(() => {
+    if (hadInitialSlides.current) return;
     const controller = new AbortController();
     fetch('/api/hero-slides', { signal: controller.signal })
       .then((res) => {
@@ -78,9 +85,7 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
       })
       .then((data) => {
         if (Array.isArray(data?.slides)) {
-          const next = normalizeList(data.slides);
-          setSlides(next);
-          setActiveIndex((idx) => (next.length && idx >= next.length ? 0 : idx));
+          setSlides(normalizeList(data.slides));
           setApiError(false);
         }
       })
@@ -90,12 +95,11 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
-
     return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
+    if (!window.matchMedia) return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => setReducedMotion(mq.matches);
     update();
@@ -121,15 +125,20 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
     return () => io.disconnect();
   }, [hasSlides]);
 
-  useEffect(() => {
-    return () => clearTimeout(interactTimerRef.current);
-  }, []);
+  useEffect(() => () => clearTimeout(interactTimerRef.current), []);
 
   const total = slides.length;
   const safeIndex = total > 0 ? activeIndex % total : 0;
   const current = total > 0 ? slides[safeIndex] : null;
   const activeInterval = current?.autoplayInterval || DEFAULT_AUTOPLAY_MS;
 
+  // Mobile banner = exact shape of the current image, so nothing is cropped
+  const currentKey = current?._id || `slide-${safeIndex}`;
+  const rawRatio =
+    current?.width && current?.height ? current.width / current.height : ratios[currentKey];
+  const heroRatio = Math.min(MAX_RATIO, Math.max(MIN_RATIO, rawRatio || FALLBACK_RATIO));
+
+  // Preload only the next slide
   useEffect(() => {
     if (total <= 1) return;
     const nextIdx = (safeIndex + 1) % total;
@@ -195,23 +204,20 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
     const dx = t.clientX - touchStartRef.current.x;
     const dy = t.clientY - touchStartRef.current.y;
     touchStartRef.current.active = false;
-
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       if (dx < 0) goNext();
       else goPrev();
     }
   };
 
-  const markLoaded = (key) => setLoadedSlides((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
   const markFailed = (key) => setFailedSlides((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
 
   const renderAction = (href, label) => {
     const className =
-      'hero-btn-in inline-flex items-center justify-center gap-2 rounded-[50px] bg-[#FFFFFF] px-[24px] py-[12px] font-body text-[14px] font-semibold text-[#173D25] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-8px_rgba(0,0,0,0.36)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:px-[28px] md:py-[15px] md:text-[15px]';
+      'hero-btn-in inline-flex items-center justify-center gap-2 rounded-[50px] bg-[#FFFFFF] px-[18px] py-[9px] font-body text-[13px] font-semibold text-[#173D25] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-8px_rgba(0,0,0,0.36)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:px-[28px] md:py-[15px] md:text-[15px]';
 
     const targetHref = href || '/collections';
-    const isExternal = /^https?:\/\//i.test(targetHref);
-    if (isExternal) {
+    if (/^https?:\/\//i.test(targetHref)) {
       return (
         <a href={targetHref} target="_blank" rel="noopener noreferrer" className={className}>
           <span>{label}</span>
@@ -232,7 +238,7 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
     return (
       <section
         aria-label={`${siteName} hero showcase`}
-        className="relative flex h-[60svh] min-h-[420px] max-h-[850px] w-full items-center justify-center overflow-hidden bg-gradient-to-br from-[#FFF9F4] via-[#FFEEF3] to-[#E3F5EA] px-5 text-center md:h-[75vh] lg:h-[80vh]"
+        className="relative flex h-[75svh] min-h-[460px] max-h-[850px] w-full items-center justify-center overflow-hidden bg-gradient-to-br from-[#FFF9F4] via-[#FFEEF3] to-[#E3F5EA] px-5 text-center sm:h-[70svh] md:h-[75vh] lg:h-[80vh]"
       >
         <div className="max-w-lg">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-[#173D25] shadow-sm">
@@ -284,17 +290,16 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
       }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative isolate h-[60svh] min-h-[420px] max-h-[850px] w-full overflow-hidden bg-[#FFF9F4] focus:outline-none sm:h-[65svh] md:h-[75vh] lg:h-[80vh]"
+      style={{ '--hero-ratio': heroRatio }}
+      className="hero-box relative isolate w-full touch-pan-y overflow-hidden bg-[#FFF9F4] focus:outline-none"
     >
-      {/* Heading for accessibility/SEO when the active slide has no title */}
       {!current.title && <h1 className="sr-only">{siteName}</h1>}
 
-      {/* Full-cover crossfade slides: same image on every screen, object-cover */}
+      {/* Crossfade slides: the image fills the whole banner */}
       {slides.map((s, idx) => {
         const key = s._id || `slide-${idx}`;
         const isActive = idx === safeIndex;
         const shouldMount = idx === 0 || mountedIndices.has(idx);
-        const isLoaded = Boolean(loadedSlides[key]);
         const isFailed = Boolean(failedSlides[key]);
 
         return (
@@ -302,15 +307,12 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
             key={key}
             aria-hidden={!isActive}
             style={{ transitionDuration: `${TRANSITION_MS}ms` }}
-            className={`absolute inset-0 overflow-hidden transition-opacity ease-out motion-reduce:transition-none ${
+            className={`absolute inset-0 overflow-hidden bg-gradient-to-br from-[#FFF9F4] via-[#FFEEF3] to-[#E3F5EA] transition-opacity ease-out motion-reduce:transition-none ${
               isActive ? 'z-[1] opacity-100' : 'pointer-events-none z-0 opacity-0'
             }`}
           >
-            {(!isLoaded || isFailed) && (
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#FFF9F4] via-[#FFEEF3] to-[#E3F5EA]"
-              >
+            {isFailed && (
+              <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
                 <Flower2 size={36} strokeWidth={1.4} className="text-[#D6336C]/40" />
               </div>
             )}
@@ -321,28 +323,31 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
                 alt={s.title || siteName}
                 fill
                 sizes="100vw"
+                quality={70}
                 priority={idx === 0}
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
                 loading={idx === 0 ? 'eager' : 'lazy'}
-                onLoad={() => markLoaded(key)}
+                decoding="async"
+                onLoad={(e) => {
+                  const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                  if (w && h) setRatios((p) => (p[key] ? p : { ...p, [key]: w / h }));
+                }}
                 onError={() => markFailed(key)}
                 style={{
-                  '--hero-pos-mobile': s.imagePositionMobile || 'center center',
-                  '--hero-pos-desktop': s.imagePositionDesktop || 'center center',
+                  '--hero-pos-mobile': s.imagePositionMobile,
+                  '--hero-pos-desktop': s.imagePositionDesktop,
                 }}
-                className={`hero-slide-img object-cover transition-opacity duration-300 ${
-                  isLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
+                className="hero-slide-img object-cover"
               />
             )}
           </div>
         );
       })}
 
-      {/* Bottom gradient only when there is text to keep readable */}
       {hasText && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[45%] w-full md:h-[35%]"
+          className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[50%] w-full md:h-[35%]"
           style={{
             background:
               'linear-gradient(to top, rgba(20, 12, 16, 0.65) 0%, rgba(20, 12, 16, 0.40) 25%, rgba(20, 12, 16, 0.15) 55%, transparent 100%)',
@@ -371,26 +376,23 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
         </>
       )}
 
-      {/* Content overlay + pagination */}
       {(hasText || total > 1) && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] px-[20px] py-[24px] md:px-[5%] md:py-[44px] lg:px-[7%] lg:py-[56px]">
-          <div className="mx-auto flex w-full max-w-[1200px] flex-col justify-end gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] px-[20px] py-[14px] md:px-[5%] md:py-[44px] lg:px-[7%] lg:py-[56px]">
+          <div className="mx-auto flex w-full max-w-[1200px] flex-col justify-end gap-3 md:flex-row md:items-end md:justify-between md:gap-4">
             {hasText ? (
               <div key={`content-${activeKey}`} className="pointer-events-auto w-full max-w-[700px] text-left">
                 {current.title && (
-                  <h1 className="hero-title-in font-display text-[clamp(26px,7vw,36px)] font-semibold leading-[1.08] text-[#FFFFFF] [text-shadow:0_2px_12px_rgba(0,0,0,0.22)] md:text-[clamp(38px,4.5vw,64px)]">
+                  <h1 className="hero-title-in font-display text-[clamp(18px,5.5vw,28px)] font-semibold leading-[1.08] text-[#FFFFFF] [text-shadow:0_2px_12px_rgba(0,0,0,0.22)] md:text-[clamp(38px,4.5vw,64px)]">
                     {current.title}
                   </h1>
                 )}
-
                 {current.description && (
-                  <p className="hero-desc-in mt-[10px] max-w-[480px] font-body text-[14px] leading-[1.6] text-[#FFFFFF] [text-shadow:0_1px_8px_rgba(0,0,0,0.2)] md:mt-[12px] md:text-[16px]">
+                  <p className="hero-desc-in mt-[10px] hidden max-w-[480px] font-body text-[14px] leading-[1.6] text-[#FFFFFF] [text-shadow:0_1px_8px_rgba(0,0,0,0.2)] md:mt-[12px] md:block md:text-[16px]">
                     {current.description}
                   </p>
                 )}
-
                 {current.buttonLabel && (
-                  <div className="mt-[18px] md:mt-[22px]">
+                  <div className="mt-[10px] md:mt-[22px]">
                     {renderAction(current.buttonLink, current.buttonLabel)}
                   </div>
                 )}

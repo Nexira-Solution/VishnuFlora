@@ -80,11 +80,14 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ───────── Bestsellers: infinite carousel ───────── */}
+      {/* ───────── Bestsellers: infinite carousel + Explore all ───────── */}
       {showcase.length > 0 && (
         <section className="mx-auto box-border w-full max-w-[1600px] [overflow-x:clip] overflow-y-visible px-[16px] py-[28px] md:px-[24px] md:py-[36px] lg:px-[40px] lg:py-[48px]">
           <SectionHeading eyebrow={bestsellers.length >= 4 ? 'Loved by Chennai' : 'Fresh in'} title={bestsellers.length >= 4 ? 'Our' : 'Latest'} accent={bestsellers.length >= 4 ? 'bestsellers' : 'bouquets'} />
           <ProductRail products={showcase.map((p) => toCardProduct(p))} />
+          <div className="mt-10 text-center">
+            <Link href="/products" className="btn-outline inline-block">Explore all Flowers</Link>
+          </div>
         </section>
       )}
 

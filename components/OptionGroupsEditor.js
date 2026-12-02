@@ -2,7 +2,7 @@
 
 import { Plus, Trash2, X } from 'lucide-react';
 
-// Same royal purple / gold / ivory tokens as ProductForm.
+// Same rose pink / gold / ivory tokens as ProductForm.
 const INK = '#2A1620';
 const INK_SOFT = '#7B6470';
 const PURPLE = '#D6336C';
@@ -32,8 +32,8 @@ const smallBtn = {
 };
 
 const PRESETS = [
-  { name: 'Sleeve Type', choices: ['Full Sleeve', 'Half Sleeve', 'Elbow Sleeve', 'Sleeveless'] },
-  { name: 'Zip Type', choices: ['With Zip', 'Without Zip'] },
+  { name: 'Wrapping Style', choices: ['Kraft Paper', 'Cellophane', 'Gift Box', 'Burlap'] },
+  { name: 'Card Message', choices: ['Birthday', 'Anniversary', 'Get Well Soon', 'Congratulations'] },
 ];
 
 const focusOn = (e) => (e.target.style.borderColor = PURPLE);
@@ -79,7 +79,7 @@ export default function OptionGroupsEditor({ value, onChange }) {
         <label style={{ fontSize: '12px', fontWeight: 500, color: INK_SOFT, fontFamily: 'var(--font-body), Arial, sans-serif' }}>
           Customization Options{' '}
           <span style={{ fontWeight: 400 }}>
-            (optional — e.g. Sleeve Type, Zip Type, Neck Style)
+            (optional — e.g. Wrapping Style, Card Message, Ribbon Colour)
           </span>
         </label>
         <div className="flex flex-wrap gap-2">
@@ -119,7 +119,7 @@ export default function OptionGroupsEditor({ value, onChange }) {
         >
           <div className="flex flex-wrap items-center gap-3 mb-2">
             <input
-              placeholder="Type name (e.g. Sleeve Type)"
+              placeholder="Type name (e.g. Wrapping Style)"
               style={{ ...inputStyle, flex: 1, minWidth: '180px' }}
               value={g.name}
               onChange={(e) => updateGroup(gi, { name: e.target.value })}
@@ -151,7 +151,7 @@ export default function OptionGroupsEditor({ value, onChange }) {
           {g.choices.map((c, ci) => (
             <div key={ci} className="flex items-center gap-2 mb-2 pl-3" style={{ borderLeft: `2px solid ${PURPLE}` }}>
               <input
-                placeholder="Choice (e.g. Full Sleeve)"
+                placeholder="Choice (e.g. Kraft Paper)"
                 style={{ ...inputStyle, flex: 1 }}
                 value={c.label}
                 onChange={(e) => updateChoice(gi, ci, { label: e.target.value })}

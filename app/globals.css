@@ -438,6 +438,25 @@ textarea {
   }
 }
 
+/* Hero box: takes the shape of the image on mobile, fixed viewport height on desktop */
+.hero-box {
+  aspect-ratio: var(--hero-ratio, 0.9);
+  max-height: 85svh;
+  transition: aspect-ratio 300ms ease;
+}
+@media (min-width: 768px) {
+  .hero-box {
+    aspect-ratio: auto;
+    height: 75vh;
+    min-height: 460px;
+    max-height: 850px;
+    transition: none;
+  }
+}
+@media (min-width: 1024px) {
+  .hero-box { height: 80vh; }
+}
+
 @keyframes heroFadeUp {
   0% { opacity: 0; transform: translate3d(0, 18px, 0); }
   100% { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -466,6 +485,7 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-box { transition: none; }
   .hero-title-in,
   .hero-desc-in,
   .hero-btn-in,

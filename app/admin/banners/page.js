@@ -46,6 +46,40 @@ const POSITION_PRESETS = [
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 const MAX_BYTES = 8 * 1024 * 1024;
 
+/** Shrinks to max 1920px wide and converts to WebP in the browser */
+async function compressImage(file, maxWidth = 1920, quality = 0.8) {
+  if (!file.type.startsWith('image/') || file.type === 'image/avif') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxWidth / bitmap.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+    if (!blob || blob.size >= file.size) return file; // keep the original if it isn't smaller
+
+    const name = file.name.replace(/\.[^.]+$/, '') + '.webp';
+    return new File([blob], name, { type: 'image/webp' });
+  } catch {
+    return file;
+  }
+}
+
+/** Reads the pixel size so the hero banner can match the image shape on mobile */
+async function getImageSize(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const size = { width: bmp.width, height: bmp.height };
+    bmp.close?.();
+    return size;
+  } catch {
+    return {};
+  }
+}
+
 async function uploadHeroImage(file) {
   const signRes = await fetch('/api/upload', {
     method: 'POST',
@@ -62,9 +96,10 @@ async function uploadHeroImage(file) {
   });
   if (!putRes.ok) throw new Error('Upload to storage failed');
 
+  const dims = await getImageSize(file);
   return {
     url: signData.url,
-    meta: { name: file.name, type: file.type, size: file.size },
+    meta: { name: file.name, type: file.type, size: file.size, ...dims },
   };
 }
 
@@ -158,7 +193,8 @@ export default function AdminHeroBannerManagementPage() {
 
     setUploading(true);
     try {
-      const { url, meta } = await uploadHeroImage(file);
+      const optimized = await compressImage(file);
+      const { url, meta } = await uploadHeroImage(optimized);
       setForm((prev) => ({ ...prev, desktopImage: url, desktopImageMeta: meta }));
       toast.success('Hero image uploaded');
     } catch (err) {

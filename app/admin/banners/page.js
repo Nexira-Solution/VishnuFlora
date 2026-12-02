@@ -24,10 +24,8 @@ const emptyForm = {
   description: '',
   desktopImage: '',
   desktopImageMeta: undefined,
-  mobileImage: '',
-  mobileImageMeta: undefined,
-  buttonLabel: 'Explore Collections',
-  buttonLink: '/collections',
+  buttonLabel: '',
+  buttonLink: '',
   displayOrder: 1,
   isActive: true,
   autoplayInterval: 6000,
@@ -52,11 +50,7 @@ async function uploadHeroImage(file) {
   const signRes = await fetch('/api/upload', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contentType: file.type,
-      size: file.size,
-      folder: 'hero',
-    }),
+    body: JSON.stringify({ contentType: file.type, size: file.size, folder: 'hero' }),
   });
   const signData = await signRes.json();
   if (!signRes.ok) throw new Error(signData.error || 'Could not start upload');
@@ -74,6 +68,37 @@ async function uploadHeroImage(file) {
   };
 }
 
+function PositionField({ label, value, onChange, ariaLabel }) {
+  return (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-brand-ink/70">{label}</label>
+      <div className="flex gap-2">
+        <select
+          className="w-full rounded-lg border border-brand-sand px-3 py-2 text-sm outline-none focus:border-brand-magenta"
+          value={POSITION_PRESETS.includes(value) ? value : '__custom__'}
+          onChange={(e) => {
+            if (e.target.value !== '__custom__') onChange(e.target.value);
+          }}
+        >
+          {POSITION_PRESETS.map((pos) => (
+            <option key={pos} value={pos}>
+              {pos}
+            </option>
+          ))}
+          <option value="__custom__">Custom CSS position</option>
+        </select>
+        <input
+          aria-label={ariaLabel}
+          placeholder="center center"
+          className="w-36 rounded-lg border border-brand-sand px-2.5 py-2 text-xs outline-none focus:border-brand-magenta"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function AdminHeroBannerManagementPage() {
   const [slides, setSlides] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -83,8 +108,8 @@ export default function AdminHeroBannerManagementPage() {
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
-  const [previewDevice, setPreviewDevice] = useState('desktop'); // 'desktop' | 'mobile'
-  const [uploadingField, setUploadingField] = useState(''); // 'desktopImage' | 'mobileImage' | ''
+  const [previewDevice, setPreviewDevice] = useState('desktop');
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [dragIdx, setDragIdx] = useState(null);
@@ -94,7 +119,6 @@ export default function AdminHeroBannerManagementPage() {
   const [deleting, setDeleting] = useState(false);
 
   const desktopFileRef = useRef(null);
-  const mobileFileRef = useRef(null);
 
   async function loadSlides() {
     setLoading(true);
@@ -116,7 +140,7 @@ export default function AdminHeroBannerManagementPage() {
     loadSlides();
   }, []);
 
-  async function handleFileChange(e, field) {
+  async function handleFileChange(e) {
     const input = e.target;
     const file = input.files?.[0];
     if (!file) return;
@@ -132,16 +156,15 @@ export default function AdminHeroBannerManagementPage() {
       return;
     }
 
-    setUploadingField(field);
+    setUploading(true);
     try {
       const { url, meta } = await uploadHeroImage(file);
-      const metaField = field === 'mobileImage' ? 'mobileImageMeta' : 'desktopImageMeta';
-      setForm((prev) => ({ ...prev, [field]: url, [metaField]: meta }));
-      toast.success(field === 'mobileImage' ? 'Mobile hero image uploaded' : 'Desktop hero image uploaded');
+      setForm((prev) => ({ ...prev, desktopImage: url, desktopImageMeta: meta }));
+      toast.success('Hero image uploaded');
     } catch (err) {
       toast.error(err.message || 'Upload failed');
     } finally {
-      setUploadingField('');
+      setUploading(false);
       input.value = '';
     }
   }
@@ -164,10 +187,8 @@ export default function AdminHeroBannerManagementPage() {
       description: s.description || '',
       desktopImage: s.desktopImage || '',
       desktopImageMeta: s.desktopImageMeta,
-      mobileImage: s.mobileImage || '',
-      mobileImageMeta: s.mobileImageMeta,
-      buttonLabel: s.buttonLabel ?? 'Explore Collections',
-      buttonLink: s.buttonLink ?? '/collections',
+      buttonLabel: s.buttonLabel || '',
+      buttonLink: s.buttonLink || '',
       displayOrder: s.displayOrder ?? 1,
       isActive: s.isActive ?? true,
       autoplayInterval: s.autoplayInterval ?? 6000,
@@ -187,28 +208,37 @@ export default function AdminHeroBannerManagementPage() {
 
   async function submitForm(e) {
     e.preventDefault();
-    if (uploadingField || saving) return;
+    if (uploading || saving) return;
 
-    if (!form.title.trim()) {
-      toast.error('Hero slide title is required');
-      return;
-    }
+    // The ONLY mandatory field
     if (!form.desktopImage) {
-      toast.error('Please upload a desktop hero image');
+      toast.error('Please upload a hero image');
       return;
     }
 
     setSaving(true);
     const isEditing = Boolean(editingId);
+
+    const payload = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      desktopImage: form.desktopImage,
+      desktopImageMeta: form.desktopImageMeta,
+      buttonLabel: form.buttonLabel.trim(),
+      buttonLink: form.buttonLink.trim(),
+      displayOrder: Number.isFinite(Number(form.displayOrder)) ? Number(form.displayOrder) : 0,
+      autoplayInterval: Number(form.autoplayInterval) || 6000,
+      imagePositionDesktop: form.imagePositionDesktop.trim() || 'center center',
+      imagePositionMobile: form.imagePositionMobile.trim() || 'center center',
+      isActive: form.isActive,
+    };
+
     try {
-      const res = await fetch(
-        isEditing ? `/api/hero-slides/${editingId}` : '/api/hero-slides',
-        {
-          method: isEditing ? 'PUT' : 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(form),
-        }
-      );
+      const res = await fetch(isEditing ? `/api/hero-slides/${editingId}` : '/api/hero-slides', {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || (isEditing ? 'Failed to update slide' : 'Failed to create slide'));
@@ -296,8 +326,7 @@ export default function AdminHeroBannerManagementPage() {
     persistOrder(next);
   }
 
-  const activePreviewImage =
-    previewDevice === 'mobile' && form.mobileImage ? form.mobileImage : form.desktopImage;
+  const hasPreviewText = Boolean(form.title || form.description || form.buttonLabel);
   const activePreviewPos =
     previewDevice === 'mobile'
       ? form.imagePositionMobile || 'center center'
@@ -312,7 +341,7 @@ export default function AdminHeroBannerManagementPage() {
             Hero Banner Management
           </h1>
           <p className="mt-1 text-xs text-brand-ink/60 sm:text-sm">
-            Manage homepage hero carousel images, copy, links, focal positions, and drag-and-drop slide order.
+            Upload one image per slide. It automatically covers the banner on desktop and mobile.
           </p>
         </div>
         <button onClick={openCreate} className="btn-primary flex items-center gap-1.5 text-sm">
@@ -320,7 +349,7 @@ export default function AdminHeroBannerManagementPage() {
         </button>
       </div>
 
-      {/* Create / Edit Slide Modal Card */}
+      {/* Create / Edit form */}
       {showForm && (
         <form onSubmit={submitForm} className="card-soft space-y-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-flora-petal pb-3">
@@ -346,12 +375,12 @@ export default function AdminHeroBannerManagementPage() {
             </div>
           </div>
 
-          {/* Complete Live Hero Banner Preview */}
+          {/* Live preview */}
           {showPreview && (
             <div className="space-y-2.5 rounded-2xl border border-[#F0D5DF] bg-[#FFF9F4] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-flora-mute">
-                  Live Hero Banner Preview ({previewDevice === 'desktop' ? 'Desktop 100vh' : 'Mobile 75svh'})
+                  Live Preview ({previewDevice === 'desktop' ? 'Desktop' : 'Mobile'})
                 </span>
                 <div className="flex items-center gap-1.5 rounded-full border border-[#F0D5DF] bg-white p-1">
                   <button
@@ -384,161 +413,115 @@ export default function AdminHeroBannerManagementPage() {
                   previewDevice === 'desktop' ? 'h-64 w-full sm:h-80' : 'h-[360px] max-w-[270px]'
                 }`}
               >
-                {activePreviewImage ? (
+                {form.desktopImage ? (
                   <img
-                    src={activePreviewImage}
+                    src={form.desktopImage}
                     alt="Hero slide preview"
                     className="h-full w-full object-cover"
                     style={{ objectPosition: activePreviewPos }}
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-xs text-flora-mute">
-                    Upload a hero image to preview framing
+                    Upload a hero image to preview
                   </div>
                 )}
 
-                <div
-                  className="pointer-events-none absolute bottom-0 left-0 h-[38%] min-h-[120px] w-full md:h-[32%]"
-                  style={{
-                    background:
-                      'linear-gradient(to top, rgba(20, 10, 10, 0.65) 0%, rgba(20, 10, 10, 0.18) 55%, rgba(20, 10, 10, 0) 100%)',
-                  }}
-                />
-
-                <div
-                  className={`absolute inset-x-0 bottom-0 text-left ${
-                    previewDevice === 'mobile' ? 'p-4' : 'p-6 sm:p-8'
-                  }`}
-                >
-                  <h3
-                    className={`line-clamp-2 font-display font-semibold leading-tight text-white drop-shadow ${
-                      previewDevice === 'mobile' ? 'text-xl' : 'max-w-lg text-2xl sm:text-3xl'
-                    }`}
-                  >
-                    {form.title || 'A Garden of Beautiful Moments'}
-                  </h3>
-                  {form.description && (
-                    <p
-                      className={`mt-1.5 line-clamp-2 font-body text-white/90 ${
-                        previewDevice === 'mobile' ? 'text-xs' : 'max-w-md text-sm'
+                {hasPreviewText && (
+                  <>
+                    <div
+                      className="pointer-events-none absolute bottom-0 left-0 h-[45%] min-h-[120px] w-full md:h-[35%]"
+                      style={{
+                        background:
+                          'linear-gradient(to top, rgba(20, 10, 10, 0.65) 0%, rgba(20, 10, 10, 0.18) 55%, rgba(20, 10, 10, 0) 100%)',
+                      }}
+                    />
+                    <div
+                      className={`absolute inset-x-0 bottom-0 text-left ${
+                        previewDevice === 'mobile' ? 'p-4' : 'p-6 sm:p-8'
                       }`}
                     >
-                      {form.description}
-                    </p>
-                  )}
-                  {form.buttonLabel && (
-                    <span
-                      className={`mt-3 inline-flex items-center gap-1.5 rounded-full bg-white font-semibold text-[#244A25] shadow-sm ${
-                        previewDevice === 'mobile'
-                          ? 'px-4 py-2 text-xs'
-                          : 'px-5 py-2.5 text-xs sm:text-sm'
-                      }`}
-                    >
-                      <span>{form.buttonLabel}</span>
-                      <ArrowRight size={14} />
-                    </span>
-                  )}
-                </div>
+                      {form.title && (
+                        <h3
+                          className={`line-clamp-2 font-display font-semibold leading-tight text-white drop-shadow ${
+                            previewDevice === 'mobile' ? 'text-xl' : 'max-w-lg text-2xl sm:text-3xl'
+                          }`}
+                        >
+                          {form.title}
+                        </h3>
+                      )}
+                      {form.description && (
+                        <p
+                          className={`mt-1.5 line-clamp-2 font-body text-white/90 ${
+                            previewDevice === 'mobile' ? 'text-xs' : 'max-w-md text-sm'
+                          }`}
+                        >
+                          {form.description}
+                        </p>
+                      )}
+                      {form.buttonLabel && (
+                        <span
+                          className={`mt-3 inline-flex items-center gap-1.5 rounded-full bg-white font-semibold text-[#244A25] shadow-sm ${
+                            previewDevice === 'mobile' ? 'px-4 py-2 text-xs' : 'px-5 py-2.5 text-xs sm:text-sm'
+                          }`}
+                        >
+                          <span>{form.buttonLabel}</span>
+                          <ArrowRight size={14} />
+                        </span>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}
 
-          {/* Desktop & Mobile Image Uploaders */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="mb-1.5 text-xs font-medium text-brand-ink/70">
-                Desktop Image * <span className="text-brand-ink/45">(JPG, PNG, WebP, AVIF · max 8 MB)</span>
-              </p>
-              <div
-                onClick={() => !uploadingField && desktopFileRef.current?.click()}
-                className="relative flex h-40 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-brand-sand bg-flora-cream transition hover:border-brand-magenta"
-              >
-                {form.desktopImage ? (
-                  <img
-                    src={form.desktopImage}
-                    alt="Desktop hero preview"
-                    className="h-full w-full object-cover"
-                    style={{ objectPosition: form.imagePositionDesktop || 'center center' }}
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-1.5 text-xs text-brand-ink/50">
-                    <Upload size={22} />
-                    <span>Click to upload desktop hero image</span>
-                  </div>
-                )}
-                {uploadingField === 'desktopImage' && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-white/80">
-                    <Loader2 size={24} className="animate-spin text-brand-magenta" />
-                  </div>
-                )}
-              </div>
-              <input
-                ref={desktopFileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
-                className="hidden"
-                onChange={(e) => handleFileChange(e, 'desktopImage')}
-              />
+          {/* Single image uploader (only mandatory field) */}
+          <div>
+            <p className="mb-1.5 text-xs font-medium text-brand-ink/70">
+              Hero Image *{' '}
+              <span className="text-brand-ink/45">
+                (JPG, PNG, WebP, AVIF · max 8 MB · used on desktop &amp; mobile)
+              </span>
+            </p>
+            <div
+              onClick={() => !uploading && desktopFileRef.current?.click()}
+              className="relative flex h-48 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-brand-sand bg-flora-cream transition hover:border-brand-magenta"
+            >
+              {form.desktopImage ? (
+                <img
+                  src={form.desktopImage}
+                  alt="Hero preview"
+                  className="h-full w-full object-cover"
+                  style={{ objectPosition: form.imagePositionDesktop || 'center center' }}
+                />
+              ) : (
+                <div className="flex flex-col items-center gap-1.5 text-xs text-brand-ink/50">
+                  <Upload size={24} />
+                  <span>Click to upload hero image</span>
+                </div>
+              )}
+              {uploading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-white/80">
+                  <Loader2 size={24} className="animate-spin text-brand-magenta" />
+                </div>
+              )}
             </div>
-
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <p className="text-xs font-medium text-brand-ink/70">
-                  Mobile Image <span className="text-brand-ink/45">(optional portrait crop)</span>
-                </p>
-                {form.mobileImage && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm((prev) => ({ ...prev, mobileImage: '', mobileImageMeta: undefined }))
-                    }
-                    className="text-[11px] font-medium text-brand-magenta hover:underline"
-                  >
-                    Clear mobile image
-                  </button>
-                )}
-              </div>
-              <div
-                onClick={() => !uploadingField && mobileFileRef.current?.click()}
-                className="relative flex h-40 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-brand-sand bg-flora-cream transition hover:border-brand-magenta"
-              >
-                {form.mobileImage ? (
-                  <img
-                    src={form.mobileImage}
-                    alt="Mobile hero preview"
-                    className="h-full w-full object-cover"
-                    style={{ objectPosition: form.imagePositionMobile || 'center center' }}
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-1.5 px-4 text-center text-xs text-brand-ink/50">
-                    <Upload size={20} />
-                    <span>Optional mobile image (uses desktop image if empty)</span>
-                  </div>
-                )}
-                {uploadingField === 'mobileImage' && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-white/80">
-                    <Loader2 size={24} className="animate-spin text-brand-magenta" />
-                  </div>
-                )}
-              </div>
-              <input
-                ref={mobileFileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
-                className="hidden"
-                onChange={(e) => handleFileChange(e, 'mobileImage')}
-              />
-            </div>
+            <input
+              ref={desktopFileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              className="hidden"
+              onChange={handleFileChange}
+            />
           </div>
 
-          {/* Slide Text & CTA Fields */}
+          {/* Optional fields */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-brand-ink/70">
-                Slide Title *
+                Slide Title <span className="text-brand-ink/45">(optional)</span>
               </label>
               <input
-                required
                 placeholder="e.g. A Garden of Beautiful Moments"
                 className="w-full rounded-lg border border-brand-sand px-3 py-2 text-sm outline-none focus:border-brand-magenta"
                 value={form.title}
@@ -548,7 +531,7 @@ export default function AdminHeroBannerManagementPage() {
 
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-brand-ink/70">
-                Description
+                Description <span className="text-brand-ink/45">(optional)</span>
               </label>
               <textarea
                 rows={2}
@@ -561,7 +544,7 @@ export default function AdminHeroBannerManagementPage() {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-brand-ink/70">
-                CTA Button Label
+                CTA Button Label <span className="text-brand-ink/45">(optional)</span>
               </label>
               <input
                 placeholder="Explore Collections"
@@ -573,7 +556,7 @@ export default function AdminHeroBannerManagementPage() {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-brand-ink/70">
-                CTA Button Destination URL
+                CTA Button URL <span className="text-brand-ink/45">(optional, defaults to /collections)</span>
               </label>
               <input
                 placeholder="/collections"
@@ -583,93 +566,36 @@ export default function AdminHeroBannerManagementPage() {
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-brand-ink/70">
-                Desktop Image Position
-              </label>
-              <div className="flex gap-2">
-                <select
-                  className="w-full rounded-lg border border-brand-sand px-3 py-2 text-sm outline-none focus:border-brand-magenta"
-                  value={
-                    POSITION_PRESETS.includes(form.imagePositionDesktop)
-                      ? form.imagePositionDesktop
-                      : '__custom__'
-                  }
-                  onChange={(e) => {
-                    if (e.target.value !== '__custom__') {
-                      setForm({ ...form, imagePositionDesktop: e.target.value });
-                    }
-                  }}
-                >
-                  {POSITION_PRESETS.map((pos) => (
-                    <option key={pos} value={pos}>
-                      {pos}
-                    </option>
-                  ))}
-                  <option value="__custom__">Custom CSS position</option>
-                </select>
-                <input
-                  aria-label="Desktop CSS object position"
-                  placeholder="center center"
-                  className="w-36 rounded-lg border border-brand-sand px-2.5 py-2 text-xs outline-none focus:border-brand-magenta"
-                  value={form.imagePositionDesktop}
-                  onChange={(e) => setForm({ ...form, imagePositionDesktop: e.target.value })}
-                />
-              </div>
-            </div>
+            <PositionField
+              label="Desktop Focus Position (optional)"
+              ariaLabel="Desktop CSS object position"
+              value={form.imagePositionDesktop}
+              onChange={(v) => setForm((p) => ({ ...p, imagePositionDesktop: v }))}
+            />
+
+            <PositionField
+              label="Mobile Focus Position (optional)"
+              ariaLabel="Mobile CSS object position"
+              value={form.imagePositionMobile}
+              onChange={(v) => setForm((p) => ({ ...p, imagePositionMobile: v }))}
+            />
 
             <div>
               <label className="mb-1 block text-xs font-medium text-brand-ink/70">
-                Mobile Image Position
-              </label>
-              <div className="flex gap-2">
-                <select
-                  className="w-full rounded-lg border border-brand-sand px-3 py-2 text-sm outline-none focus:border-brand-magenta"
-                  value={
-                    POSITION_PRESETS.includes(form.imagePositionMobile)
-                      ? form.imagePositionMobile
-                      : '__custom__'
-                  }
-                  onChange={(e) => {
-                    if (e.target.value !== '__custom__') {
-                      setForm({ ...form, imagePositionMobile: e.target.value });
-                    }
-                  }}
-                >
-                  {POSITION_PRESETS.map((pos) => (
-                    <option key={pos} value={pos}>
-                      {pos}
-                    </option>
-                  ))}
-                  <option value="__custom__">Custom CSS position</option>
-                </select>
-                <input
-                  aria-label="Mobile CSS object position"
-                  placeholder="center center"
-                  className="w-36 rounded-lg border border-brand-sand px-2.5 py-2 text-xs outline-none focus:border-brand-magenta"
-                  value={form.imagePositionMobile}
-                  onChange={(e) => setForm({ ...form, imagePositionMobile: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-brand-ink/70">
-                Display Order *
+                Display Order <span className="text-brand-ink/45">(optional)</span>
               </label>
               <input
                 type="number"
                 min="0"
-                required
                 className="w-full rounded-lg border border-brand-sand px-3 py-2 text-sm outline-none focus:border-brand-magenta"
                 value={form.displayOrder}
-                onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })}
+                onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-brand-ink/70">
-                Autoplay Interval (ms)
+                Autoplay Interval (ms) <span className="text-brand-ink/45">(optional)</span>
               </label>
               <input
                 type="number"
@@ -678,7 +604,7 @@ export default function AdminHeroBannerManagementPage() {
                 step="500"
                 className="w-full rounded-lg border border-brand-sand px-3 py-2 text-sm outline-none focus:border-brand-magenta"
                 value={form.autoplayInterval}
-                onChange={(e) => setForm({ ...form, autoplayInterval: Number(e.target.value) })}
+                onChange={(e) => setForm({ ...form, autoplayInterval: e.target.value })}
               />
             </div>
           </div>
@@ -700,18 +626,12 @@ export default function AdminHeroBannerManagementPage() {
               </button>
               <button
                 type="submit"
-                disabled={Boolean(uploadingField) || saving}
+                disabled={uploading || saving}
                 className="btn-primary flex items-center gap-2 text-sm"
               >
                 {saving && <Loader2 size={14} className="animate-spin" />}
                 <span>
-                  {uploadingField
-                    ? 'Uploading...'
-                    : saving
-                    ? 'Saving...'
-                    : editingId
-                    ? 'Save Changes'
-                    : 'Create Slide'}
+                  {uploading ? 'Uploading...' : saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Slide'}
                 </span>
               </button>
             </div>
@@ -719,7 +639,7 @@ export default function AdminHeroBannerManagementPage() {
         </form>
       )}
 
-      {/* Drag & Drop Order Banner Tip */}
+      {/* Reorder tip */}
       {slides.length > 1 && (
         <div className="flex items-center justify-between rounded-xl border border-[#FAD1DE] bg-white px-4 py-2.5 text-xs text-brand-ink/70">
           <span className="flex items-center gap-2">
@@ -734,7 +654,7 @@ export default function AdminHeroBannerManagementPage() {
         </div>
       )}
 
-      {/* Loading / Error / Empty / Slide Cards */}
+      {/* List */}
       {loading ? (
         <div className="flex h-44 items-center justify-center rounded-2xl border border-flora-petal bg-white text-sm text-flora-mute">
           <Loader2 size={18} className="mr-2 animate-spin text-brand-magenta" />
@@ -743,7 +663,7 @@ export default function AdminHeroBannerManagementPage() {
       ) : loadError ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
           <p>{loadError}</p>
-          <button onClick={loadSlides} className="mt-3 btn-secondary text-xs">
+          <button onClick={loadSlides} className="btn-secondary mt-3 text-xs">
             Retry
           </button>
         </div>
@@ -753,7 +673,7 @@ export default function AdminHeroBannerManagementPage() {
             No hero carousel slides configured
           </p>
           <p className="mt-1 text-sm text-flora-mute">
-            Add your first floral slide to showcase on the homepage hero banner.
+            Upload your first hero image to show on the homepage banner.
           </p>
           <button onClick={openCreate} className="btn-primary mt-4 inline-flex items-center gap-1.5 text-sm">
             <Plus size={16} /> Add Hero Slide
@@ -776,25 +696,27 @@ export default function AdminHeroBannerManagementPage() {
                 setDragOverIdx(null);
               }}
               className={`card-soft overflow-hidden transition-all ${
-                dragOverIdx === idx && dragIdx !== idx
-                  ? 'ring-2 ring-brand-magenta'
-                  : ''
+                dragOverIdx === idx && dragIdx !== idx ? 'ring-2 ring-brand-magenta' : ''
               } ${dragIdx === idx ? 'opacity-60' : ''}`}
             >
               <div className="relative h-48 bg-flora-petal">
-                <img
-                  src={s.desktopImage}
-                  alt={s.title || 'Hero slide'}
-                  className="h-full w-full object-cover"
-                  style={{ objectPosition: s.imagePositionDesktop || 'center center' }}
-                />
-                <div
-                  className="pointer-events-none absolute bottom-0 left-0 h-[40%] w-full"
-                  style={{
-                    background:
-                      'linear-gradient(to top, rgba(20, 10, 10, 0.65) 0%, rgba(20, 10, 10, 0) 100%)',
-                  }}
-                />
+                {s.desktopImage && (
+                  <img
+                    src={s.desktopImage}
+                    alt={s.title || 'Hero slide'}
+                    className="h-full w-full object-cover"
+                    style={{ objectPosition: s.imagePositionDesktop || 'center center' }}
+                  />
+                )}
+                {(s.title || s.description) && (
+                  <div
+                    className="pointer-events-none absolute bottom-0 left-0 h-[40%] w-full"
+                    style={{
+                      background:
+                        'linear-gradient(to top, rgba(20, 10, 10, 0.65) 0%, rgba(20, 10, 10, 0) 100%)',
+                    }}
+                  />
+                )}
                 <div className="absolute left-3 top-3 flex items-center gap-1.5">
                   <span
                     title="Drag to reorder"
@@ -804,31 +726,31 @@ export default function AdminHeroBannerManagementPage() {
                   </span>
                   <span
                     className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                      s.isActive
-                        ? 'bg-emerald-600/95 text-white'
-                        : 'bg-zinc-700/85 text-white'
+                      s.isActive ? 'bg-emerald-600/95 text-white' : 'bg-zinc-700/85 text-white'
                     }`}
                   >
                     {s.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </div>
-                <div className="absolute inset-x-3 bottom-2.5">
-                  <p className="line-clamp-1 font-display text-base font-semibold text-white">
-                    {s.title}
-                  </p>
-                  {s.description && (
-                    <p className="line-clamp-1 text-xs text-white/85">{s.description}</p>
-                  )}
-                </div>
+                {(s.title || s.description) && (
+                  <div className="absolute inset-x-3 bottom-2.5">
+                    {s.title && (
+                      <p className="line-clamp-1 font-display text-base font-semibold text-white">{s.title}</p>
+                    )}
+                    {s.description && (
+                      <p className="line-clamp-1 text-xs text-white/85">{s.description}</p>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-between gap-2 p-3.5">
                 <div className="min-w-0 text-xs text-brand-ink/65">
                   <p className="truncate font-medium text-brand-ink">
-                    CTA: {s.buttonLabel || 'None'} {s.buttonLink ? `(${s.buttonLink})` : ''}
+                    CTA: {s.buttonLabel || 'None'} {s.buttonLabel && s.buttonLink ? `(${s.buttonLink})` : ''}
                   </p>
                   <p className="mt-0.5 truncate">
-                    Interval: {(s.autoplayInterval || 6000) / 1000}s · Desktop: {s.imagePositionDesktop || 'center center'}
+                    Interval: {(s.autoplayInterval || 6000) / 1000}s · Focus: {s.imagePositionDesktop || 'center center'}
                   </p>
                 </div>
 
@@ -855,7 +777,7 @@ export default function AdminHeroBannerManagementPage() {
                     <input
                       type="checkbox"
                       className="accent-[#D6336C]"
-                      checked={s.isActive}
+                      checked={Boolean(s.isActive)}
                       onChange={() => toggleActive(s)}
                     />
                   </label>
@@ -882,15 +804,15 @@ export default function AdminHeroBannerManagementPage() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete modal */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lift">
-            <h3 className="font-display text-lg font-semibold text-flora-ink">
-              Delete Hero Slide?
-            </h3>
+            <h3 className="font-display text-lg font-semibold text-flora-ink">Delete Hero Slide?</h3>
             <p className="mt-2 text-sm text-flora-mute">
-              Are you sure you want to remove <strong className="text-flora-ink">{deleteTarget.title}</strong> from the hero carousel? This action cannot be undone.
+              Are you sure you want to remove{' '}
+              <strong className="text-flora-ink">{deleteTarget.title || 'this slide'}</strong> from the hero
+              carousel? This action cannot be undone.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button

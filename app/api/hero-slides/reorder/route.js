@@ -1,41 +1,31 @@
-export const dynamic = 'force-dynamic';
-
+import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import mongoose from 'mongoose';
 import { dbConnect } from '@/lib/mongodb';
-import HeroSlide from '@/models/HeroSlide';
+import Banner from '@/models/Banner';
 import { requireAdmin } from '@/lib/apiAuth';
 
 export const PUT = requireAdmin(async (req) => {
+  await dbConnect();
+
+  let body;
   try {
-    await dbConnect();
-    const body = await req.json();
-    const orderedIds = Array.isArray(body?.orderedIds) ? body.orderedIds : [];
-
-    if (!orderedIds.length) {
-      return NextResponse.json({ error: 'orderedIds array is required' }, { status: 400 });
-    }
-
-    const validIds = orderedIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
-    if (validIds.length !== orderedIds.length) {
-      return NextResponse.json({ error: 'Invalid slide ID in reorder list' }, { status: 400 });
-    }
-
-    const ops = validIds.map((id, idx) => ({
-      updateOne: {
-        filter: { _id: id },
-        update: { $set: { displayOrder: idx + 1 } },
-      },
-    }));
-
-    await HeroSlide.bulkWrite(ops);
-    const slides = await HeroSlide.find({}).sort({ displayOrder: 1, createdAt: 1 }).lean();
-
-    revalidatePath('/');
-    return NextResponse.json({ slides });
-  } catch (err) {
-    console.error('PUT /api/hero-slides/reorder error:', err);
-    return NextResponse.json({ error: 'Failed to reorder hero slides' }, { status: 500 });
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
+
+  const ids = Array.isArray(body?.orderedIds) ? body.orderedIds : [];
+  if (!ids.length || !ids.every((id) => mongoose.isValidObjectId(id))) {
+    return NextResponse.json({ error: 'orderedIds must be a list of valid ids' }, { status: 400 });
+  }
+
+  await Banner.bulkWrite(
+    ids.map((id, idx) => ({
+      updateOne: { filter: { _id: id }, update: { $set: { displayOrder: idx + 1 } } },
+    }))
+  );
+
+  revalidatePath('/');
+  return NextResponse.json({ success: true });
 });

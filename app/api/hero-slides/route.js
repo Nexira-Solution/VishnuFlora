@@ -3,146 +3,53 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { dbConnect } from '@/lib/mongodb';
-import HeroSlide from '@/models/HeroSlide';
-import Settings from '@/models/Settings';
-import { getAdminFromRequest } from '@/lib/auth';
+import Banner from '@/models/Banner';
 import { requireAdmin } from '@/lib/apiAuth';
-import {
-  clampAutoplayInterval,
-  getActiveHeroSlides,
-  getAllHeroSlides,
-  isValidHeroImageUrl,
-  sanitizeHeroHref,
-  sanitizeImagePosition,
-} from '@/lib/heroSlides';
+import { pickSlideFields, serializeSlide } from '@/lib/heroSlides';
 
-function sanitizeImageMeta(meta) {
-  if (!meta || typeof meta !== 'object') return undefined;
-  return {
-    name: String(meta.name || '').slice(0, 120),
-    type: String(meta.type || '').slice(0, 60),
-    size: Number.isFinite(Number(meta.size)) ? Math.max(0, Number(meta.size)) : 0,
-  };
-}
+const SORT = { displayOrder: 1, sortOrder: 1, createdAt: -1 };
 
-function buildSlidePayload(body, isCreate = true) {
-  const errors = [];
-  const payload = {};
+// Admin list (includes inactive slides)
+const listAll = requireAdmin(async () => {
+  await dbConnect();
+  const docs = await Banner.find({}).sort(SORT).lean();
+  return NextResponse.json({ slides: docs.map(serializeSlide) });
+});
 
-  if (isCreate || 'title' in body) {
-    const title = String(body.title || '').trim();
-    if (!title) errors.push('Slide title is required');
-    else payload.title = title.slice(0, 140);
+export async function GET(req, ctx) {
+  const { searchParams } = new URL(req.url);
+
+  if (searchParams.get('all') === 'true') {
+    return listAll(req, ctx);
   }
 
-  if (isCreate || 'description' in body) {
-    payload.description = String(body.description || '').trim().slice(0, 360);
-  }
-
-  if (isCreate || 'desktopImage' in body) {
-    const desktopImage = String(body.desktopImage || '').trim();
-    if (!desktopImage) errors.push('Desktop image is required');
-    else if (!isValidHeroImageUrl(desktopImage)) errors.push('Desktop image must be a valid image URL');
-    else payload.desktopImage = desktopImage;
-  }
-
-  if ('desktopImageMeta' in body) {
-    payload.desktopImageMeta = sanitizeImageMeta(body.desktopImageMeta);
-  }
-
-  if (isCreate || 'mobileImage' in body) {
-    const mobileImage = String(body.mobileImage || '').trim();
-    if (mobileImage && !isValidHeroImageUrl(mobileImage)) {
-      errors.push('Mobile image must be a valid image URL');
-    } else {
-      payload.mobileImage = mobileImage;
-    }
-  }
-
-  if ('mobileImageMeta' in body) {
-    payload.mobileImageMeta = sanitizeImageMeta(body.mobileImageMeta);
-  }
-
-  if (isCreate || 'buttonLabel' in body) {
-    payload.buttonLabel = String(body.buttonLabel || '').trim().slice(0, 60);
-  }
-
-  if (isCreate || 'buttonLink' in body) {
-    payload.buttonLink = sanitizeHeroHref(body.buttonLink);
-  }
-
-  if (isCreate || 'displayOrder' in body) {
-    const order = Number(body.displayOrder);
-    if (!Number.isFinite(order) || order < 0) {
-      errors.push('Display order must be a valid non-negative number');
-    } else {
-      payload.displayOrder = Math.round(order);
-    }
-  }
-
-  if (isCreate || 'isActive' in body) {
-    payload.isActive = Boolean(body.isActive ?? true);
-  }
-
-  if (isCreate || 'autoplayInterval' in body) {
-    payload.autoplayInterval = clampAutoplayInterval(body.autoplayInterval);
-  }
-
-  if (isCreate || 'imagePositionDesktop' in body) {
-    payload.imagePositionDesktop = sanitizeImagePosition(body.imagePositionDesktop);
-  }
-
-  if (isCreate || 'imagePositionMobile' in body) {
-    payload.imagePositionMobile = sanitizeImagePosition(body.imagePositionMobile);
-  }
-
-  return { payload, errors };
-}
-
-export async function GET(req) {
-  try {
-    await dbConnect();
-    const { searchParams } = new URL(req.url);
-    const all = searchParams.get('all') === 'true';
-
-    if (all) {
-      const admin = getAdminFromRequest(req);
-      if (!admin) {
-        return NextResponse.json({ error: 'Unauthorized. Please login to admin.' }, { status: 401 });
-      }
-      const slides = await getAllHeroSlides();
-      return NextResponse.json({ slides });
-    }
-
-    const slides = await getActiveHeroSlides();
-    return NextResponse.json({ slides });
-  } catch (err) {
-    console.error('GET /api/hero-slides error:', err);
-    return NextResponse.json({ error: 'Failed to load hero slides' }, { status: 500 });
-  }
+  await dbConnect();
+  const docs = await Banner.find({ isActive: true }).sort(SORT).lean();
+  return NextResponse.json({ slides: docs.map(serializeSlide) });
 }
 
 export const POST = requireAdmin(async (req) => {
+  await dbConnect();
+
+  let body;
   try {
-    await dbConnect();
-    const body = await req.json();
-    const { payload, errors } = buildSlidePayload(body, true);
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+  }
 
-    if (errors.length) {
-      return NextResponse.json({ error: errors[0], errors }, { status: 400 });
-    }
+  const data = pickSlideFields(body);
 
-    const slide = await HeroSlide.create(payload);
-    await Settings.updateOne(
-      { key: 'global' },
-      { $set: { heroSlidesInitialized: true }, $setOnInsert: { key: 'global' } },
-      { upsert: true }
-    );
+  // The ONLY mandatory field
+  if (!data.desktopImage) {
+    return NextResponse.json({ error: 'Hero image is required' }, { status: 400 });
+  }
 
+  try {
+    const slide = await Banner.create(data);
     revalidatePath('/');
-    return NextResponse.json({ slide }, { status: 201 });
+    return NextResponse.json({ slide: serializeSlide(slide.toObject()) }, { status: 201 });
   } catch (err) {
-    console.error('POST /api/hero-slides error:', err);
-    return NextResponse.json({ error: 'Failed to create hero slide' }, { status: 500 });
+    return NextResponse.json({ error: err.message || 'Failed to create slide' }, { status: 400 });
   }
 });

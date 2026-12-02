@@ -2,18 +2,21 @@ import mongoose from 'mongoose';
 
 const BannerSchema = new mongoose.Schema(
   {
-    eyebrow: { type: String, default: '' },
-    title: { type: String, default: '' },
-    subtitle: { type: String, default: '' },
-    image: { type: String, required: true },
-    mobileImage: { type: String, default: '' },
-    focalPosition: { type: String, default: 'center' },
-    link: { type: String, default: '' },
-    buttonText: { type: String, default: 'Shop Now' },
-    secondaryButtonText: { type: String, default: '' },
-    secondaryLink: { type: String, default: '' },
-    backgroundColor: { type: String, default: '' },
-    sortOrder: { type: Number, default: 0 },
+    // Only the desktop image is mandatory
+    desktopImage: { type: String, required: true, trim: true },
+    desktopImageMeta: { type: mongoose.Schema.Types.Mixed, default: undefined },
+
+    // Everything below is optional
+    title: { type: String, default: '', trim: true },
+    description: { type: String, default: '', trim: true },
+    buttonLabel: { type: String, default: '', trim: true },
+    buttonLink: { type: String, default: '', trim: true },
+
+    imagePositionDesktop: { type: String, default: 'center center' },
+    imagePositionMobile: { type: String, default: 'center center' },
+
+    displayOrder: { type: Number, default: 0 },
+    autoplayInterval: { type: Number, default: 6000, min: 2500, max: 30000 },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

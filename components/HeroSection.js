@@ -12,7 +12,7 @@ function safeSlideHref(raw) {
   if (!raw || typeof raw !== 'string') return '';
   const trimmed = raw.trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('/')) return trimmed;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -28,20 +28,27 @@ function normalizeSlide(s) {
   return {
     _id: s?._id ? String(s._id) : '',
     title: String(s?.title || '').trim(),
-    description: String(s?.description || '').trim(),
+    description: String(s?.description || s?.subtitle || '').trim(),
     desktopImage: String(s?.desktopImage || s?.image || '').trim(),
-    mobileImage: String(s?.mobileImage || '').trim(),
     buttonLabel: String(s?.buttonLabel || s?.buttonText || '').trim(),
     buttonLink: safeSlideHref(s?.buttonLink || s?.link),
-    displayOrder: Number(s?.displayOrder ?? 1),
-    autoplayInterval: Math.min(30000, Math.max(2500, Number(s?.autoplayInterval || DEFAULT_AUTOPLAY_MS))),
+    displayOrder: Number(s?.displayOrder ?? s?.sortOrder ?? 1),
+    autoplayInterval: Math.min(
+      30000,
+      Math.max(2500, Number(s?.autoplayInterval || DEFAULT_AUTOPLAY_MS))
+    ),
     imagePositionDesktop: String(s?.imagePositionDesktop || 'center center'),
     imagePositionMobile: String(s?.imagePositionMobile || 'center center'),
   };
 }
 
+// Only the image is mandatory: drop anything without one
+function normalizeList(list) {
+  return (list || []).map(normalizeSlide).filter((s) => s.desktopImage);
+}
+
 export default function HeroSection({ slides: initialSlides = [], siteName = 'Vishnu Flora' }) {
-  const [slides, setSlides] = useState(() => (initialSlides || []).map(normalizeSlide));
+  const [slides, setSlides] = useState(() => normalizeList(initialSlides));
   const [loading, setLoading] = useState(() => !(initialSlides && initialSlides.length));
   const [apiError, setApiError] = useState(false);
 
@@ -54,7 +61,6 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
   const [inView, setInView] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  // Render first slide eagerly and mount subsequent slides lazily on approach
   const [mountedIndices, setMountedIndices] = useState(() => new Set([0]));
   const [loadedSlides, setLoadedSlides] = useState({});
   const [failedSlides, setFailedSlides] = useState({});
@@ -63,7 +69,6 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
   const touchStartRef = useRef({ x: 0, y: 0, active: false });
   const interactTimerRef = useRef(null);
 
-  // Sync active slides once on mount from backend API
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/hero-slides', { signal: controller.signal })
@@ -73,8 +78,9 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
       })
       .then((data) => {
         if (Array.isArray(data?.slides)) {
-          setSlides(data.slides.map(normalizeSlide));
-          setActiveIndex((idx) => (data.slides.length && idx >= data.slides.length ? 0 : idx));
+          const next = normalizeList(data.slides);
+          setSlides(next);
+          setActiveIndex((idx) => (next.length && idx >= next.length ? 0 : idx));
           setApiError(false);
         }
       })
@@ -88,7 +94,6 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
     return () => controller.abort();
   }, []);
 
-  // Respect prefers-reduced-motion dynamically
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -98,7 +103,6 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
     return () => mq.removeEventListener?.('change', update);
   }, []);
 
-  // Pause autoplay when tab is hidden
   useEffect(() => {
     const onVisibility = () => setTabHidden(document.visibilityState === 'hidden');
     onVisibility();
@@ -106,17 +110,16 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  // Pause autoplay when hero is out of viewport
+  const hasSlides = slides.length > 0;
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.15 }
-    );
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      threshold: 0.15,
+    });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [hasSlides]);
 
   useEffect(() => {
     return () => clearTimeout(interactTimerRef.current);
@@ -127,7 +130,6 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
   const current = total > 0 ? slides[safeIndex] : null;
   const activeInterval = current?.autoplayInterval || DEFAULT_AUTOPLAY_MS;
 
-  // Lazy-mount upcoming slides as visitor progresses through the carousel
   useEffect(() => {
     if (total <= 1) return;
     const nextIdx = (safeIndex + 1) % total;
@@ -143,9 +145,7 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
   const pauseBrieflyAfterInteraction = useCallback(() => {
     setInteractionPaused(true);
     clearTimeout(interactTimerRef.current);
-    interactTimerRef.current = setTimeout(() => {
-      setInteractionPaused(false);
-    }, 3500);
+    interactTimerRef.current = setTimeout(() => setInteractionPaused(false), 3500);
   }, []);
 
   const goTo = useCallback(
@@ -161,20 +161,11 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
   const goPrev = useCallback(() => goTo(safeIndex - 1), [goTo, safeIndex]);
 
   const isPaused =
-    hoverPaused ||
-    focusPaused ||
-    touchPaused ||
-    interactionPaused ||
-    tabHidden ||
-    !inView ||
-    reducedMotion;
+    hoverPaused || focusPaused || touchPaused || interactionPaused || tabHidden || !inView || reducedMotion;
 
-  // Autoplay synced to slide interval
   useEffect(() => {
     if (total < 2 || isPaused) return;
-    const timer = setTimeout(() => {
-      setActiveIndex((idx) => (idx + 1) % total);
-    }, activeInterval);
+    const timer = setTimeout(() => setActiveIndex((idx) => (idx + 1) % total), activeInterval);
     return () => clearTimeout(timer);
   }, [total, isPaused, safeIndex, activeInterval]);
 
@@ -211,11 +202,8 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
     }
   };
 
-  const markLoaded = (key) =>
-    setLoadedSlides((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
-
-  const markFailed = (key) =>
-    setFailedSlides((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+  const markLoaded = (key) => setLoadedSlides((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+  const markFailed = (key) => setFailedSlides((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
 
   const renderAction = (href, label) => {
     const className =
@@ -239,12 +227,12 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
     );
   };
 
-  // Graceful placeholder for loading / empty / error states (no hardcoded hero paths)
+  // Loading / empty / error placeholder
   if (!total) {
     return (
       <section
         aria-label={`${siteName} hero showcase`}
-        className="relative flex h-[70svh] min-h-[480px] max-h-[850px] w-full items-center justify-center overflow-hidden bg-gradient-to-br from-[#FFF9F4] via-[#FFEEF3] to-[#E3F5EA] px-5 text-center md:h-[75vh] lg:h-[80vh]"
+        className="relative flex h-[60svh] min-h-[420px] max-h-[850px] w-full items-center justify-center overflow-hidden bg-gradient-to-br from-[#FFF9F4] via-[#FFEEF3] to-[#E3F5EA] px-5 text-center md:h-[75vh] lg:h-[80vh]"
       >
         <div className="max-w-lg">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-[#173D25] shadow-sm">
@@ -279,6 +267,7 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
   }
 
   const activeKey = current?._id || `slide-${safeIndex}`;
+  const hasText = Boolean(current.title || current.description || current.buttonLabel);
 
   return (
     <section
@@ -291,15 +280,16 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
       onMouseLeave={() => setHoverPaused(false)}
       onFocusCapture={() => setFocusPaused(true)}
       onBlurCapture={(e) => {
-        if (!sectionRef.current?.contains(e.relatedTarget)) {
-          setFocusPaused(false);
-        }
+        if (!sectionRef.current?.contains(e.relatedTarget)) setFocusPaused(false);
       }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative isolate h-[70svh] min-h-[480px] max-h-[850px] w-full overflow-hidden bg-[#FFF9F4] focus:outline-none md:h-[75vh] lg:h-[80vh]"
+      className="relative isolate h-[60svh] min-h-[420px] max-h-[850px] w-full overflow-hidden bg-[#FFF9F4] focus:outline-none sm:h-[65svh] md:h-[75vh] lg:h-[80vh]"
     >
-      {/* Full-width crossfade image slides — NO scale/zoom animation so subject & logo stay sharp */}
+      {/* Heading for accessibility/SEO when the active slide has no title */}
+      {!current.title && <h1 className="sr-only">{siteName}</h1>}
+
+      {/* Full-cover crossfade slides: same image on every screen, object-cover */}
       {slides.map((s, idx) => {
         const key = s._id || `slide-${idx}`;
         const isActive = idx === safeIndex;
@@ -313,10 +303,9 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
             aria-hidden={!isActive}
             style={{ transitionDuration: `${TRANSITION_MS}ms` }}
             className={`absolute inset-0 overflow-hidden transition-opacity ease-out motion-reduce:transition-none ${
-              isActive ? 'z-[1] opacity-100' : 'z-0 pointer-events-none opacity-0'
+              isActive ? 'z-[1] opacity-100' : 'pointer-events-none z-0 opacity-0'
             }`}
           >
-            {/* Subtle warm placeholder behind loading/error states (never darkens image) */}
             {(!isLoaded || isFailed) && (
               <div
                 aria-hidden="true"
@@ -326,88 +315,48 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
               </div>
             )}
 
-            {shouldMount && !isFailed && s.desktopImage && (
-              <>
-                {s.mobileImage ? (
-                  <>
-                    <Image
-                      src={s.mobileImage}
-                      alt={s.title || siteName}
-                      fill
-                      sizes="100vw"
-                      priority={idx === 0}
-                      loading={idx === 0 ? 'eager' : 'lazy'}
-                      onLoad={() => markLoaded(key)}
-                      onError={() => markFailed(key)}
-                      style={{
-                        '--hero-pos-mobile': s.imagePositionMobile || 'center center',
-                        '--hero-pos-desktop': s.imagePositionDesktop || 'center center',
-                      }}
-                      className={`hero-slide-img object-cover md:hidden ${
-                        isLoaded ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    />
-                    <Image
-                      src={s.desktopImage}
-                      alt={s.title || siteName}
-                      fill
-                      sizes="100vw"
-                      priority={idx === 0}
-                      loading={idx === 0 ? 'eager' : 'lazy'}
-                      onLoad={() => markLoaded(key)}
-                      onError={() => markFailed(key)}
-                      style={{
-                        '--hero-pos-mobile': s.imagePositionMobile || 'center center',
-                        '--hero-pos-desktop': s.imagePositionDesktop || 'center center',
-                      }}
-                      className={`hero-slide-img hidden object-cover md:block ${
-                        isLoaded ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    />
-                  </>
-                ) : (
-                  <Image
-                    src={s.desktopImage}
-                    alt={s.title || siteName}
-                    fill
-                    sizes="100vw"
-                    priority={idx === 0}
-                    loading={idx === 0 ? 'eager' : 'lazy'}
-                    onLoad={() => markLoaded(key)}
-                    onError={() => markFailed(key)}
-                    style={{
-                      '--hero-pos-mobile': s.imagePositionMobile || 'center center',
-                      '--hero-pos-desktop': s.imagePositionDesktop || 'center center',
-                    }}
-                    className={`hero-slide-img object-cover ${
-                      isLoaded ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
-                )}
-              </>
+            {shouldMount && !isFailed && (
+              <Image
+                src={s.desktopImage}
+                alt={s.title || siteName}
+                fill
+                sizes="100vw"
+                priority={idx === 0}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                onLoad={() => markLoaded(key)}
+                onError={() => markFailed(key)}
+                style={{
+                  '--hero-pos-mobile': s.imagePositionMobile || 'center center',
+                  '--hero-pos-desktop': s.imagePositionDesktop || 'center center',
+                }}
+                className={`hero-slide-img object-cover transition-opacity duration-300 ${
+                  isLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
             )}
           </div>
         );
       })}
 
-      {/* Localized bottom gradient only (bottom 30–35%; upper 65–70% untouched & bright) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[35%] w-full md:h-[32%]"
-        style={{
-          background:
-            'linear-gradient(to top, rgba(20, 12, 16, 0.65) 0%, rgba(20, 12, 16, 0.40) 25%, rgba(20, 12, 16, 0.15) 55%, transparent 100%)',
-        }}
-      />
+      {/* Bottom gradient only when there is text to keep readable */}
+      {hasText && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[45%] w-full md:h-[35%]"
+          style={{
+            background:
+              'linear-gradient(to top, rgba(20, 12, 16, 0.65) 0%, rgba(20, 12, 16, 0.40) 25%, rgba(20, 12, 16, 0.15) 55%, transparent 100%)',
+          }}
+        />
+      )}
 
-      {/* Desktop & Tablet Navigation Arrows (hidden on mobile per responsive spec) */}
       {total > 1 && (
         <>
           <button
             type="button"
             onClick={goPrev}
             aria-label="Previous banner"
-            className="hidden md:flex absolute left-4 top-1/2 z-[3] h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-white/85 text-[#173D25] shadow-md backdrop-blur-sm transition duration-200 hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:left-6 lg:h-11 lg:w-11"
+            className="absolute left-4 top-1/2 z-[3] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-white/85 text-[#173D25] shadow-md backdrop-blur-sm transition duration-200 hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:flex lg:left-6 lg:h-11 lg:w-11"
           >
             <ChevronLeft size={20} strokeWidth={1.9} />
           </button>
@@ -415,78 +364,85 @@ export default function HeroSection({ slides: initialSlides = [], siteName = 'Vi
             type="button"
             onClick={goNext}
             aria-label="Next banner"
-            className="hidden md:flex absolute right-4 top-1/2 z-[3] h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-white/85 text-[#173D25] shadow-md backdrop-blur-sm transition duration-200 hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:right-6 lg:h-11 lg:w-11"
+            className="absolute right-4 top-1/2 z-[3] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-white/85 text-[#173D25] shadow-md backdrop-blur-sm transition duration-200 hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:flex lg:right-6 lg:h-11 lg:w-11"
           >
             <ChevronRight size={20} strokeWidth={1.9} />
           </button>
         </>
       )}
 
-      {/* Bottom-Left Content Overlay + Pagination Dots & Progress Indicator */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] px-[20px] py-[28px] md:px-[5%] md:py-[48px] lg:px-[7%] lg:py-[64px]">
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col justify-end md:flex-row md:items-end md:justify-between">
-          <div key={`content-${activeKey}`} className="pointer-events-auto w-full max-w-[700px] text-left">
-            <h1 className="hero-title-in font-display text-[clamp(28px,7vw,38px)] font-semibold leading-[1.05] text-[#FFFFFF] [text-shadow:0_2px_12px_rgba(0,0,0,0.22)] md:text-[clamp(38px,4.5vw,64px)]">
-              {current.title}
-            </h1>
+      {/* Content overlay + pagination */}
+      {(hasText || total > 1) && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] px-[20px] py-[24px] md:px-[5%] md:py-[44px] lg:px-[7%] lg:py-[56px]">
+          <div className="mx-auto flex w-full max-w-[1200px] flex-col justify-end gap-4 md:flex-row md:items-end md:justify-between">
+            {hasText ? (
+              <div key={`content-${activeKey}`} className="pointer-events-auto w-full max-w-[700px] text-left">
+                {current.title && (
+                  <h1 className="hero-title-in font-display text-[clamp(26px,7vw,36px)] font-semibold leading-[1.08] text-[#FFFFFF] [text-shadow:0_2px_12px_rgba(0,0,0,0.22)] md:text-[clamp(38px,4.5vw,64px)]">
+                    {current.title}
+                  </h1>
+                )}
 
-            {current.description && (
-              <p className="hero-desc-in mt-[12px] max-w-[480px] font-body text-[14px] leading-[1.6] text-[#FFFFFF] [text-shadow:0_1px_8px_rgba(0,0,0,0.2)] md:text-[16px]">
-                {current.description}
-              </p>
+                {current.description && (
+                  <p className="hero-desc-in mt-[10px] max-w-[480px] font-body text-[14px] leading-[1.6] text-[#FFFFFF] [text-shadow:0_1px_8px_rgba(0,0,0,0.2)] md:mt-[12px] md:text-[16px]">
+                    {current.description}
+                  </p>
+                )}
+
+                {current.buttonLabel && (
+                  <div className="mt-[18px] md:mt-[22px]">
+                    {renderAction(current.buttonLink, current.buttonLabel)}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div />
             )}
 
-            {current.buttonLabel && (
-              <div className="mt-[22px]">
-                {renderAction(current.buttonLink, current.buttonLabel)}
+            {total > 1 && (
+              <div
+                className="pointer-events-auto flex items-center gap-2 md:shrink-0"
+                role="tablist"
+                aria-label="Banner slide navigation"
+              >
+                {slides.map((slide, idx) => {
+                  const isActive = idx === safeIndex;
+                  return (
+                    <button
+                      key={slide._id || idx}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={`Show banner ${idx + 1} of ${total}`}
+                      onClick={() => goTo(idx)}
+                      className="group flex h-7 items-center py-2 focus-visible:outline-none"
+                    >
+                      <span
+                        className={`relative block h-[4px] overflow-hidden rounded-full transition-all duration-300 ${
+                          isActive
+                            ? 'w-10 bg-white/40 md:w-12'
+                            : 'w-2.5 bg-white/55 group-hover:bg-white/85'
+                        }`}
+                      >
+                        {isActive && (
+                          <span
+                            key={`prog-${activeKey}-${idx}`}
+                            style={{
+                              '--hero-duration': `${activeInterval}ms`,
+                              animationPlayState: isPaused ? 'paused' : 'running',
+                            }}
+                            className="hero-progress-bar absolute inset-0 block rounded-full bg-white"
+                          />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
-
-          {/* Pagination Dots & Animated Progress Indicator */}
-          {total > 1 && (
-            <div
-              className="pointer-events-auto mt-5 flex items-center gap-2 md:mt-0 md:shrink-0"
-              role="tablist"
-              aria-label="Banner slide navigation"
-            >
-              {slides.map((slide, idx) => {
-                const isActive = idx === safeIndex;
-                return (
-                  <button
-                    key={slide._id || idx}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Show banner ${idx + 1} of ${total}`}
-                    onClick={() => goTo(idx)}
-                    className="group flex h-7 items-center py-2 focus-visible:outline-none"
-                  >
-                    <span
-                      className={`relative block h-[4px] overflow-hidden rounded-full transition-all duration-300 ${
-                        isActive
-                          ? 'w-10 bg-white/40 md:w-12'
-                          : 'w-2.5 bg-white/55 group-hover:bg-white/85'
-                      }`}
-                    >
-                      {isActive && (
-                        <span
-                          key={`prog-${activeKey}-${idx}`}
-                          style={{
-                            '--hero-duration': `${activeInterval}ms`,
-                            animationPlayState: isPaused ? 'paused' : 'running',
-                          }}
-                          className="hero-progress-bar absolute inset-0 block rounded-full bg-white"
-                        />
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
-      </div>
+      )}
     </section>
   );
 }
